@@ -24,6 +24,10 @@ const fr = {
   'home.remember': 'À retenir : la régularité compte plus que l’intensité.', 'home.rememberStrong': 'Faites de la place au mouvement, sans pression.',
 
   'card.min': 'MIN', 'card.exercises': 'EXERCICES', 'card.optional': 'OPTIONNELLE', 'card.start': 'Commencer', 'card.edit': 'Modifier', 'card.editWorkout': 'Modifier la séance', 'card.delete': 'Supprimer',
+  'share.title': 'Partager la séance', 'share.workout': 'Partager {name}', 'share.intro': 'Envoyez cette séance par courriel ou WhatsApp.',
+  'share.email': 'Par courriel', 'share.whatsapp': 'WhatsApp', 'share.preview': 'Aperçu du message', 'share.copy': 'Copier le message', 'share.close': 'Fermer',
+  'share.hint': 'Le message contient les détails de la séance. Vous pourrez choisir le destinataire et modifier le message avant de l’envoyer.',
+  'share.copyFailed': 'Copie impossible. Sélectionnez le texte de l’aperçu pour le copier manuellement.',
 
   'workouts.eyebrow': 'VOTRE ESPACE PERSONNEL', 'workouts.intro': 'Choisissez un mouvement qui vous fait du bien.', 'workouts.manage': '⚙ Gérer les séances',
   'workouts.ai': '✨ Créer avec ChatGPT', 'workouts.create': 'Créer une séance', 'workouts.emptyTitle': 'Votre première séance vous attend', 'workouts.emptyText': 'Créez un programme adapté à vos envies.',
@@ -173,6 +177,10 @@ const en: Record<I18nKey, string> = {
   'home.remember': 'Remember: consistency matters more than intensity.', 'home.rememberStrong': 'Make room for movement, without pressure.',
 
   'card.min': 'MIN', 'card.exercises': 'EXERCISES', 'card.optional': 'OPTIONAL', 'card.start': 'Start', 'card.edit': 'Edit', 'card.editWorkout': 'Edit workout', 'card.delete': 'Delete',
+  'share.title': 'Share workout', 'share.workout': 'Share {name}', 'share.intro': 'Send this workout by email or WhatsApp.',
+  'share.email': 'Email', 'share.whatsapp': 'WhatsApp', 'share.preview': 'Message preview', 'share.copy': 'Copy message', 'share.close': 'Close',
+  'share.hint': 'The message contains the workout details. You can choose a recipient and edit the message before sending.',
+  'share.copyFailed': 'Unable to copy. Select the preview text to copy it manually.',
 
   'workouts.eyebrow': 'YOUR PERSONAL SPACE', 'workouts.intro': 'Choose a movement that makes you feel good.', 'workouts.manage': '⚙ Manage workouts',
   'workouts.ai': '✨ Create with ChatGPT', 'workouts.create': 'Create a workout', 'workouts.emptyTitle': 'Your first workout is waiting', 'workouts.emptyText': 'Create a program that suits you.',

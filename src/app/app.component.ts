@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, HostListener, NgZone, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, NgZone, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import seedWorkoutsFr from './workouts.json';
 import seedWorkoutsEn from './workouts.en.json';
@@ -75,6 +75,9 @@ export class AppComponent implements OnInit, OnDestroy {
   videoLibrary: string[] = [];
   previewVideo: string | null = null;
   modal: 'profile' | 'workout' | 'ai' | null = null;
+  @ViewChild('workoutShareDialog', { static: true }) private workoutShareDialog!: ElementRef<HTMLDialogElement>;
+  sharingWorkout: Workout | null = null;
+  workoutShareText = '';
   aiRequest: AiRequest = this.blankAiRequest();
   aiPrompt = '';
   aiResponse = '';
@@ -362,6 +365,37 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   // ---------- workouts ----------
+  openWorkoutShare(workout: Workout): void {
+    this.sharingWorkout = workout;
+    const mainRounds = Math.max(1, ...workout.exercises.filter(exercise => exercise.phase === PHASES[1]).map(exercise => exercise.rounds ?? 1));
+    const lines = [workout.name, workout.subtitle, `${workout.duration} min · ${this.levelLabel(workout.level)} · ${workout.exercises.length} ${this.t('card.exercises').toLocaleLowerCase(this.locale)}`];
+    let previousPhase = '';
+    for (const [index, exercise] of workout.exercises.entries()) {
+      if (exercise.phase !== previousPhase) {
+        lines.push('', this.phaseLabel(exercise.phase) + (exercise.phase === PHASES[1] && mainRounds > 1 ? ` — ${this.t('ai.rounds', { count: mainRounds })}` : ''));
+        previousPhase = exercise.phase;
+      }
+      const details = [this.clock(exercise.seconds)];
+      if (exercise.weightKg) details.push(`${this.weightForDisplay(exercise.weightKg)} ${this.weightUnit}`);
+      if (exercise.distanceKm) details.push(`${this.distanceForDisplay(exercise.distanceKm)} ${this.distanceUnit}`);
+      lines.push(`${index + 1}. ${exercise.name} — ${details.join(' · ')}`);
+      if (exercise.tip) lines.push(`   ${exercise.tip}`);
+    }
+    this.workoutShareText = [...lines, '', 'Mouvement'].join('\n');
+    this.workoutShareDialog.nativeElement.showModal();
+  }
+  closeWorkoutShare(): void { this.workoutShareDialog.nativeElement.close(); this.sharingWorkout = null; }
+  get workoutEmailUrl(): string {
+    const subject = (this.sharingWorkout?.name ?? '').replace(/[\r\n]+/g, ' ');
+    return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(this.workoutShareText.replace(/\n/g, '\r\n'))}`;
+  }
+  get workoutWhatsAppUrl(): string { return `https://wa.me/?text=${encodeURIComponent(this.workoutShareText)}`; }
+  async copyWorkoutShare(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.workoutShareText);
+      this.toast(this.t('toast.copied'));
+    } catch { this.toast(this.t('share.copyFailed')); }
+  }
   duplicateWorkout(workout: Workout): void {
     const copy: Workout = { ...structuredClone(workout), id: crypto.randomUUID(), name: workout.name + this.t('toast.copySuffix') };
     copy.exercises = copy.exercises.map(exercise => ({ ...exercise, id: crypto.randomUUID() }));
