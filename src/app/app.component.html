@@ -192,10 +192,11 @@
     <h2 id="workout-share-title">{{ sharingWorkout?.name }}</h2>
     <p id="workout-share-intro" class="modal-intro">{{ t('share.intro') }}</p>
     <div class="share-options">
-      <a class="share-option" [href]="workoutEmailUrl"><span aria-hidden="true">✉</span>{{ t('share.email') }}<span aria-hidden="true">↗</span></a>
-      <a class="share-option whatsapp-option" [href]="workoutWhatsAppUrl" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.2 8L3 21l1.5-4.8A9 9 0 1 1 21 11.5Z"/><path d="M8 7.5c-1 3.5 3 7.5 6.5 8l1.5-2-2.5-1-1 1c-1.5-.5-2.5-1.5-3-3l1-1L9.5 7Z"/></svg>{{ t('share.whatsapp') }}<span aria-hidden="true">↗</span></a>
+      <button type="button" class="share-option" (click)="launchWorkoutShare('email')"><span aria-hidden="true">✉</span>{{ t('share.email') }}<span aria-hidden="true">↗</span></button>
+      <button type="button" class="share-option whatsapp-option" (click)="launchWorkoutShare('whatsapp')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a9 9 0 0 1-13.2 8L3 21l1.5-4.8A9 9 0 1 1 21 11.5Z"/><path d="M8 7.5c-1 3.5 3 7.5 6.5 8l1.5-2-2.5-1-1 1c-1.5-.5-2.5-1.5-3-3l1-1L9.5 7Z"/></svg>{{ t('share.whatsapp') }}<span aria-hidden="true">↗</span></button>
     </div>
     <p class="share-hint">{{ t('share.hint') }}</p>
+    @if (workoutShareNotice) {<p class="share-hint share-status" role="status">{{ workoutShareNotice }}</p>}
     <label for="workout-share-preview">{{ t('share.preview') }}</label>
     <textarea id="workout-share-preview" class="share-preview" readonly rows="8" [value]="workoutShareText"></textarea>
     <button type="button" class="export-button share-copy" (click)="copyWorkoutShare()">{{ t('share.copy') }}</button>

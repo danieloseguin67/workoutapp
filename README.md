@@ -6,7 +6,7 @@ Mouvement is a responsive workout planner built with **Angular 20**, with a bili
 
 - **Profile:** name, age, goal (*Remise en forme* or *Force*), and weight-loss target.
 - **Workouts:** create, edit, duplicate, reorder, and delete sessions. Each session has a warm-up, a main block (with rounds), and a cool-down.
-- **Share a workout:** use the share button on any workout card to preview its plan and open email or WhatsApp with the message ready to send. The message includes exercise timings, rounds, instructions, and any exercise weights or distances. You can also copy the message.
+- **Share a workout:** use the share button on any workout card to preview its plan and open the device’s default email program or installed WhatsApp app. The message includes exercise timings, rounds, instructions, and any exercise weights or distances. Long messages are copied for pasting into the app so that external-app URL limits do not prevent it from opening. If clipboard access is unavailable, copy the preview manually. The browser may ask permission to open the app; an installed WhatsApp app or configured default email handler is required.
 - **Session player:** choose a session, follow each exercise with its looping video, and use the timer with play/pause, previous, and next controls.
 - **History:** start and end times are recorded for every session and every exercise.
 - **Configuration:** manage sessions, import or export them as JSON, restore the defaults, and browse the video library.

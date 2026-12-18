@@ -5,6 +5,7 @@ import seedWorkoutsFr from './workouts.json';
 import seedWorkoutsEn from './workouts.en.json';
 import { I18N, I18nKey, Lang, LANGS } from './i18n';
 import { DriveFile, GOOGLE_CLIENT_ID, GoogleDrive } from './google-drive';
+import { prepareWorkoutShare, WorkoutShareChannel } from './workout-sharing';
 
 interface Exercise { id: string; name: string; phase: string; seconds: number; rounds?: number; weightKg?: number; distanceKm?: number; tip: string; video?: string; }
 interface Workout { id: string; name: string; subtitle: string; duration: number; level: string; color: string; cardioType?: string; optional?: boolean; exercises: Exercise[]; }
@@ -78,6 +79,7 @@ export class AppComponent implements OnInit, OnDestroy {
   @ViewChild('workoutShareDialog', { static: true }) private workoutShareDialog!: ElementRef<HTMLDialogElement>;
   sharingWorkout: Workout | null = null;
   workoutShareText = '';
+  workoutShareNotice = '';
   aiRequest: AiRequest = this.blankAiRequest();
   aiPrompt = '';
   aiResponse = '';
@@ -367,6 +369,7 @@ export class AppComponent implements OnInit, OnDestroy {
   // ---------- workouts ----------
   openWorkoutShare(workout: Workout): void {
     this.sharingWorkout = workout;
+    this.workoutShareNotice = '';
     const mainRounds = Math.max(1, ...workout.exercises.filter(exercise => exercise.phase === PHASES[1]).map(exercise => exercise.rounds ?? 1));
     const lines = [workout.name, workout.subtitle, `${workout.duration} min · ${this.levelLabel(workout.level)} · ${workout.exercises.length} ${this.t('card.exercises').toLocaleLowerCase(this.locale)}`];
     let previousPhase = '';
@@ -385,11 +388,23 @@ export class AppComponent implements OnInit, OnDestroy {
     this.workoutShareDialog.nativeElement.showModal();
   }
   closeWorkoutShare(): void { this.workoutShareDialog.nativeElement.close(); this.sharingWorkout = null; }
-  get workoutEmailUrl(): string {
-    const subject = (this.sharingWorkout?.name ?? '').replace(/[\r\n]+/g, ' ');
-    return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(this.workoutShareText.replace(/\n/g, '\r\n'))}`;
+  launchWorkoutShare(channel: WorkoutShareChannel): void {
+    if (!this.sharingWorkout) return;
+    const workout = this.sharingWorkout;
+    const { url, needsPaste } = prepareWorkoutShare(channel, workout.name, this.workoutShareText, this.t('share.pastePlan'));
+    this.workoutShareNotice = this.t('share.openingApp');
+    if (needsPaste) {
+      this.workoutShareNotice = this.t('share.pasteManually');
+      // Start copying before leaving the page, but launch synchronously from
+      // the click so browsers retain the user gesture for external apps.
+      try {
+        void navigator.clipboard.writeText(this.workoutShareText).then(() => {
+          if (this.sharingWorkout === workout) this.workoutShareNotice = this.t('share.pasteCopied');
+        }).catch(() => undefined);
+      } catch { /* The preview remains available when clipboard access is unavailable. */ }
+    }
+    window.location.assign(url);
   }
-  get workoutWhatsAppUrl(): string { return `https://wa.me/?text=${encodeURIComponent(this.workoutShareText)}`; }
   async copyWorkoutShare(): Promise<void> {
     try {
       await navigator.clipboard.writeText(this.workoutShareText);
