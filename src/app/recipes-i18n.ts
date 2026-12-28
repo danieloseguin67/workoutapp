@@ -26,7 +26,23 @@ const en = {
   imported: 'Recipes imported.', saved: 'Recipe saved.', deleted: 'Recipe deleted.',
   confirmImport: 'Replace all recipes with this JSON file? Workouts, profile, and history will be kept.',
   confirmDelete: 'Delete this recipe?', discard: 'Discard the unsaved recipe changes?',
-  editing: 'Finish or cancel the recipe form before importing.', exportDone: 'Recipe JSON downloaded.'
+  editing: 'Finish or cancel the recipe form before importing.', exportDone: 'Recipe JSON downloaded.',
+  aiTitle: 'Create with ChatGPT',
+  aiIntro: 'Choose the meal, servings, and health goals above, then select an easy preparation time below.',
+  aiTime: 'Preparation level', quick: 'Easy and quick (up to 20 min)', medium: 'Easy and medium time (21–40 min)', longer: 'Easy and longer time (41–60 min)',
+  aiPreferences: 'Ingredients, preferences, or allergies (optional)',
+  aiBuild: 'Prepare prompt', aiRebuild: 'Recreate prompt', aiPrompt: 'Your ChatGPT prompt',
+  aiCopy: 'Copy prompt', aiCopied: 'Prompt copied', aiOpen: 'Open ChatGPT',
+  aiInstructions: 'Copy the prompt, open ChatGPT, and paste it there. Paste its JSON reply below to fill this form. No API key is needed.',
+  aiReply: 'Paste ChatGPT’s reply', aiApply: 'Fill recipe form',
+  aiReview: 'The recipe is ready for review below. Check ingredients, portions, and allergens, then select Save recipe.',
+  aiStale: 'Preferences or language changed. Recreate the prompt before copying it or using a reply.',
+  aiRequestInvalid: 'Choose a meal and preparation level, and enter a whole number of servings from 1 to 100.',
+  aiClipboard: 'Clipboard access is unavailable. Select the prompt above and copy it manually.',
+  aiEmpty: 'Paste ChatGPT’s reply first.',
+  aiInvalid: 'The reply must contain one complete recipe JSON object matching the prompt. The recipe form was kept unchanged.',
+  aiMismatch: 'The reply uses different meal, servings, or goals. Ask ChatGPT to keep the values from your prompt.',
+  aiTimeMismatch: 'The recipe time is outside the selected range. Ask ChatGPT for a recipe within your preparation time.'
 };
 
 const fr: Record<keyof typeof en, string> = {
@@ -55,7 +71,23 @@ const fr: Record<keyof typeof en, string> = {
   imported: 'Recettes importées.', saved: 'Recette enregistrée.', deleted: 'Recette supprimée.',
   confirmImport: 'Remplacer toutes les recettes par ce fichier JSON? Les séances, le profil et l’historique seront conservés.',
   confirmDelete: 'Supprimer cette recette?', discard: 'Abandonner les modifications non enregistrées de cette recette?',
-  editing: 'Terminez ou annulez le formulaire avant d’importer.', exportDone: 'Fichier JSON des recettes téléchargé.'
+  editing: 'Terminez ou annulez le formulaire avant d’importer.', exportDone: 'Fichier JSON des recettes téléchargé.',
+  aiTitle: 'Créer avec ChatGPT',
+  aiIntro: 'Choisissez le repas, les portions et les objectifs ci-dessus, puis un temps de préparation facile ci-dessous.',
+  aiTime: 'Niveau de préparation', quick: 'Facile et rapide (20 min ou moins)', medium: 'Facile et temps moyen (21–40 min)', longer: 'Facile et temps plus long (41–60 min)',
+  aiPreferences: 'Ingrédients, préférences ou allergies (facultatif)',
+  aiBuild: 'Préparer le prompt', aiRebuild: 'Recréer le prompt', aiPrompt: 'Votre prompt ChatGPT',
+  aiCopy: 'Copier le prompt', aiCopied: 'Prompt copié', aiOpen: 'Ouvrir ChatGPT',
+  aiInstructions: 'Copiez le prompt, ouvrez ChatGPT et collez-le. Collez ensuite sa réponse JSON ci-dessous pour remplir le formulaire. Aucune clé API requise.',
+  aiReply: 'Coller la réponse de ChatGPT', aiApply: 'Remplir le formulaire',
+  aiReview: 'La recette est prête à vérifier ci-dessous. Vérifiez les ingrédients, les portions et les allergènes, puis cliquez sur Enregistrer la recette.',
+  aiStale: 'Les préférences ou la langue ont changé. Recréez le prompt avant de le copier ou d’utiliser une réponse.',
+  aiRequestInvalid: 'Choisissez un repas et un niveau de préparation, puis un nombre entier de portions de 1 à 100.',
+  aiClipboard: 'Le presse-papiers est inaccessible. Sélectionnez le prompt ci-dessus et copiez-le manuellement.',
+  aiEmpty: 'Collez d’abord la réponse de ChatGPT.',
+  aiInvalid: 'La réponse doit contenir un seul objet JSON de recette complet selon le prompt. Le formulaire a été conservé.',
+  aiMismatch: 'Le repas, les portions ou les objectifs diffèrent du prompt. Demandez à ChatGPT de conserver les valeurs du prompt.',
+  aiTimeMismatch: 'Le temps de la recette est hors de la plage choisie. Demandez à ChatGPT une recette dans le temps de préparation sélectionné.'
 };
 
 export type RecipeTextKey = keyof typeof en;

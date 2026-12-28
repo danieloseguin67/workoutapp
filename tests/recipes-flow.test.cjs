@@ -23,6 +23,7 @@ function loadTs(file) {
 }
 const { RecipesComponent } = loadTs(path.resolve(__dirname, '../src/app/recipes.component.ts'));
 const { AppComponent } = loadTs(path.resolve(__dirname, '../src/app/app.component.ts'));
+const { buildRecipeAiPrompt, parseRecipeAiResponse, RecipeAiError, RECIPE_TIME_RANGES } = loadTs(path.resolve(__dirname, '../src/app/recipe-ai.ts'));
 const en = require('../src/app/recipes.en.json');
 const fr = require('../src/app/recipes.json');
 const storage = new Map();
@@ -129,4 +130,97 @@ test('navigation and reload guard an open recipe editor', () => {
   confirmResult = false; component.setView('home'); assert.equal(component.view, 'recipes');
   let prevented = false; component.onBeforeUnload({ preventDefault: () => prevented = true }); assert.equal(prevented, true);
   confirmResult = true; component.setView('home'); assert.equal(component.view, 'home'); assert.equal(component.recipeEditing, false);
+});
+
+const aiRequest = { meal: 'lunch', goals: ['cholesterol', 'glucose'], servings: 2, time: 'quick', preferences: 'No peanuts; use lentils.' };
+const aiReply = { ...en[2], id: 'untrusted-model-id', minutes: 15, goals: ['cholesterol', 'glucose'] };
+
+test('prompts cover every meal and easy time level in both languages using the recipe JSON schema', () => {
+  for (const lang of ['en', 'fr']) {
+    for (const meal of ['breakfast', 'lunch', 'dinner']) {
+      for (const [time, range] of Object.entries(RECIPE_TIME_RANGES)) {
+        const request = { ...aiRequest, meal, time };
+        const prompt = buildRecipeAiPrompt(lang, request);
+        assert.ok(prompt.includes(`${range.min}–${range.max}`));
+        assert.ok(prompt.includes(aiRequest.preferences));
+        assert.ok(prompt.includes(lang === 'en' ? 'Difficulty: easy' : 'Difficulté : facile'));
+        assert.ok(prompt.includes(lang === 'en' ? 'Do not guarantee' : 'Ne garantir'));
+        const example = JSON.parse(prompt.match(/```json\n([\s\S]*?)\n```/)[1]);
+        assert.equal(example.meal, meal); assert.equal(example.servings, 2); assert.deepEqual(example.goals, aiRequest.goals);
+        assert.equal(parseRecipeAiResponse(JSON.stringify(example), request, 'app-owned-id').id, 'app-owned-id');
+      }
+    }
+  }
+  const noGoals = buildRecipeAiPrompt('en', { ...aiRequest, goals: [] });
+  assert.ok(noGoals.includes('Prepare a balanced meal.'));
+  assert.ok(buildRecipeAiPrompt('fr', { ...aiRequest, meal: 'breakfast' }).includes('repas du matin'));
+});
+
+test('AI reply parsing accepts raw and fenced JSON, ignores model IDs and unknown fields', () => {
+  const text = JSON.stringify({ ...aiReply, extra: 'not part of the schema' });
+  for (const reply of [text, '\uFEFF' + text, 'Here is your recipe:\n```json\n' + text + '\n```\nEnjoy!']) {
+    const recipe = parseRecipeAiResponse(reply, aiRequest, 'local-id');
+    assert.equal(recipe.id, 'local-id'); assert.equal(recipe.name, aiReply.name); assert.equal(recipe.extra, undefined);
+  }
+});
+
+test('AI reply parsing rejects malformed JSON, mismatched preferences, and out-of-range time', () => {
+  const check = (text, reason) => assert.throws(() => parseRecipeAiResponse(text, aiRequest, 'local-id'),
+    error => error instanceof RecipeAiError && error.reason === reason);
+  check('  ', 'empty');
+  for (const value of ['broken', 'null', '[]', '{}', JSON.stringify({ ...aiReply, ingredients: [] }),
+    '```json\n' + JSON.stringify(aiReply) + '\n```\n```json\n' + JSON.stringify(aiReply) + '\n```']) check(value, 'invalid');
+  for (const fields of [{ meal: 'dinner' }, { servings: 1 }, { goals: ['weight'] }]) check(JSON.stringify({ ...aiReply, ...fields }), 'mismatch');
+  for (const [time, range] of Object.entries(RECIPE_TIME_RANGES)) {
+    for (const minutes of [range.min - 1, range.max + 1].filter(value => value > 0)) {
+      assert.throws(() => parseRecipeAiResponse(JSON.stringify({ ...aiReply, minutes }), { ...aiRequest, time }, 'local-id'),
+        error => error.reason === 'time');
+    }
+  }
+});
+
+test('ChatGPT reply fills the editor for review and preserves the application ID until saved', () => {
+  const component = library(); component.openEditor();
+  Object.assign(component.draft, { meal: 'lunch', goals: [...aiRequest.goals], servings: 2 });
+  const id = component.draft.id;
+  component.buildAiPrompt(); assert.equal(component.aiPromptCurrent, true);
+  component.aiResponse = '```json\n' + JSON.stringify(aiReply) + '\n```'; component.applyAiResponse();
+  assert.equal(component.draft.id, id); assert.equal(component.draft.name, aiReply.name);
+  assert.equal(component.ingredientsText, aiReply.ingredients.join('\n'));
+  assert.equal(component.recipes.length, 6); assert.ok(component.aiStatus);
+  component.saveRecipe(); assert.equal(component.recipes.length, 7); assert.equal(component.recipes.at(-1).id, id);
+  assert.equal(component.aiPrompt, ''); assert.equal(component.aiResponse, '');
+});
+
+test('failed or stale ChatGPT replies leave manually entered recipe content unchanged', () => {
+  const changes = [
+    c => c.draft.meal = 'dinner', c => c.draft.servings = 3, c => c.toggleGoal('weight', true),
+    c => c.aiTime = 'longer', c => c.aiPreferences = 'No soy', c => c.lang = 'fr'
+  ];
+  for (const change of changes) {
+    const component = library(); component.openEditor();
+    component.draft.name = 'Manual recipe'; component.ingredientsText = 'Manual ingredients'; component.buildAiPrompt();
+    change(component); assert.equal(component.aiPromptCurrent, false);
+    component.aiResponse = JSON.stringify(aiReply); component.applyAiResponse();
+    assert.equal(component.draft.name, 'Manual recipe'); assert.equal(component.ingredientsText, 'Manual ingredients'); assert.ok(component.aiError);
+    component.buildAiPrompt(); assert.equal(component.aiResponse, ''); assert.equal(component.aiPromptCurrent, true);
+    component.aiResponse = 'invalid'; component.applyAiResponse(); assert.equal(component.draft.name, 'Manual recipe');
+  }
+});
+
+test('ChatGPT helper checks serving counts and reports clipboard failures without claiming success', async () => {
+  const component = library(); component.openEditor(); component.draft.servings = null; component.buildAiPrompt();
+  assert.equal(component.aiPrompt, ''); assert.ok(component.aiError);
+  component.draft.servings = 1; component.buildAiPrompt();
+  const descriptor = Object.getOwnPropertyDescriptor(global, 'navigator');
+  let copied = '';
+  try {
+    Object.defineProperty(global, 'navigator', { configurable: true, value: { clipboard: { writeText: async text => copied = text } } });
+    await component.copyAiPrompt(); assert.equal(copied, component.aiPrompt); assert.equal(component.aiCopied, true);
+    global.navigator.clipboard.writeText = async () => { throw new Error('denied'); };
+    await component.copyAiPrompt(); assert.equal(component.aiCopied, false); assert.ok(component.aiError.includes('manually'));
+    component.aiTime = 'medium'; copied = ''; await component.copyAiPrompt(); assert.equal(copied, '');
+  } finally {
+    if (descriptor) Object.defineProperty(global, 'navigator', descriptor); else delete global.navigator;
+  }
 });

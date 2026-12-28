@@ -51,6 +51,7 @@ src/
     recipes.json         starter recipes (French)
     recipes.en.json      starter recipes (English)
     recipes.ts           recipe schema and import validation
+    recipe-ai.ts         ChatGPT prompt builder and reply validation
     recipes.component.*  recipe library, filters, and editor
 ```
 
@@ -140,6 +141,20 @@ The full backup (`mouvement-backup-YYYY-MM-DD-HH-MM.json`, containing profile, h
 Open **Recipes / Recettes** in the desktop menu or phone tab bar. Six original starter recipes are included, two each for breakfast, lunch, and dinner. Untouched starter collections follow the selected language; custom recipes keep their original text.
 
 Use **Add a recipe** to enter a name, meal, total preparation/cooking time, number of servings, ingredients with quantities, and preparation steps. Enter one ingredient or step per line. Goal labels and nutrition/allergen notes are optional. Meal values in JSON are always `breakfast`, `lunch`, or `dinner` (shown as Déjeuner, Dîner, and Souper in French).
+
+### Create a recipe with ChatGPT
+
+The **Create with ChatGPT / Créer avec ChatGPT** helper opens inside the recipe form:
+
+1. Choose the meal, servings, and health goals: **LDL cholesterol**, **Blood sugar**, and optionally **Weight management**.
+2. Choose **Easy and quick** (up to 20 minutes), **Easy and medium time** (21–40 minutes), or **Easy and longer time** (41–60 minutes). These ranges include preparation, cooking, and waiting. Optionally describe preferred ingredients, dietary preferences, or allergies.
+3. Select **Prepare prompt**, then **Copy prompt** and **Open ChatGPT**. Paste the prompt into ChatGPT and send it. Prompts follow the selected French or English language and request one recipe in the app’s JSON format. No API key is needed, and the app does not call ChatGPT automatically.
+4. Paste ChatGPT’s reply into the helper and select **Fill recipe form**. The app checks the JSON, meal, servings, goals, and time range, keeping the existing form unchanged if the reply is invalid. Changing preferences or language requires recreating the prompt.
+5. Review the filled ingredients, steps, portions, and allergen notes, then click **Save recipe**. This saves through the existing browser/JSON workflow; filling the form does not save automatically. Use **Export JSON** to keep a file copy.
+
+The helper also works when editing an existing recipe and preserves its ID. Health-goal labels and generated content require your review; schema validation does not evaluate nutritional suitability or allergy safety.
+
+### Recipe files
 
 The app is a static website: saving a recipe updates browser storage, while **Export JSON** downloads the collection as `mouvement-recipes.json`. It cannot rewrite files in the deployed source directory. Keep the downloaded file as your durable copy; use **Import JSON** to replace the recipe collection on another device. Imports also accept the `recipes` section of a full application backup. Invalid files leave current data unchanged; valid replacements ask for confirmation. With auto-save disabled, click **Save now** to persist changes in the browser.
 

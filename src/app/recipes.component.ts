@@ -3,6 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { Lang } from './i18n';
 import { MEALS, RECIPE_GOALS, Meal, Recipe, RecipeGoal, isRecipeList } from './recipes';
 import { RECIPE_TEXT, RecipeTextKey } from './recipes-i18n';
+import { RecipeAiError, RecipeAiRequest, RECIPE_TIME_LEVELS, RecipeTimeLevel, buildRecipeAiPrompt, parseRecipeAiResponse } from './recipe-ai';
 
 @Component({
   selector: 'app-recipes', standalone: true, imports: [FormsModule],
@@ -26,6 +27,16 @@ export class RecipesComponent {
   error = '';
   status = '';
   importBusy = false;
+  readonly timeLevels = RECIPE_TIME_LEVELS;
+  aiTime: RecipeTimeLevel = 'quick';
+  aiPreferences = '';
+  aiPrompt = '';
+  aiResponse = '';
+  aiError = '';
+  aiStatus = '';
+  aiCopied = false;
+  private aiPreparedRequest: RecipeAiRequest | null = null;
+  private aiPreparedSignature = '';
 
   t(key: RecipeTextKey): string { return RECIPE_TEXT[this.lang][key]; }
   private normalize(text: string): string { return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
@@ -46,12 +57,59 @@ export class RecipesComponent {
     this.ingredientsText = this.draft.ingredients.join('\n');
     this.stepsText = this.draft.steps.join('\n');
     this.error = ''; this.status = '';
+    this.resetAi();
+    this.aiTime = this.draft.minutes <= 20 ? 'quick' : this.draft.minutes <= 40 ? 'medium' : 'longer';
     this.editingChange.emit(true);
     // The form is rendered by Angular before its heading receives focus.
     window.setTimeout(() => document.getElementById('recipe-editor-title')?.focus());
   }
   cancelEditor(): void {
-    this.draft = null; this.error = ''; this.editingChange.emit(false);
+    this.draft = null; this.error = ''; this.resetAi(); this.editingChange.emit(false);
+  }
+  private resetAi(): void {
+    this.aiPreferences = ''; this.aiPrompt = ''; this.aiResponse = ''; this.aiError = ''; this.aiStatus = '';
+    this.aiCopied = false; this.aiPreparedRequest = null; this.aiPreparedSignature = '';
+  }
+  private get aiRequest(): RecipeAiRequest | null {
+    if (!this.draft) return null;
+    return { meal: this.draft.meal, goals: [...this.draft.goals], servings: this.draft.servings, time: this.aiTime, preferences: this.aiPreferences.trim() };
+  }
+  private get aiSignature(): string { return JSON.stringify({ lang: this.lang, request: this.aiRequest }); }
+  get aiPromptCurrent(): boolean { return !!this.aiPrompt && this.aiPreparedSignature === this.aiSignature; }
+  buildAiPrompt(): void {
+    const request = this.aiRequest;
+    this.aiError = ''; this.aiStatus = ''; this.aiCopied = false;
+    if (!request || !MEALS.includes(request.meal) || !RECIPE_TIME_LEVELS.includes(request.time) ||
+        !Number.isInteger(request.servings) || request.servings < 1 || request.servings > 100) {
+      this.aiError = this.t('aiRequestInvalid'); return;
+    }
+    this.aiPrompt = buildRecipeAiPrompt(this.lang, request);
+    this.aiPreparedRequest = request; this.aiPreparedSignature = this.aiSignature;
+    this.aiResponse = '';
+  }
+  async copyAiPrompt(): Promise<void> {
+    this.aiError = ''; this.aiStatus = ''; this.aiCopied = false;
+    if (!this.aiPromptCurrent) { this.aiError = this.t('aiStale'); return; }
+    const prompt = this.aiPrompt;
+    try {
+      await navigator.clipboard.writeText(prompt);
+      if (this.aiPromptCurrent && this.aiPrompt === prompt) { this.aiCopied = true; this.aiStatus = this.t('aiCopied'); }
+    } catch { this.aiError = this.t('aiClipboard'); }
+  }
+  applyAiResponse(): void {
+    this.aiError = ''; this.aiStatus = '';
+    if (!this.draft || !this.aiPreparedRequest || !this.aiPromptCurrent) { this.aiError = this.t('aiStale'); return; }
+    try {
+      const recipe = parseRecipeAiResponse(this.aiResponse, this.aiPreparedRequest, this.draft.id);
+      this.draft = recipe;
+      this.ingredientsText = recipe.ingredients.join('\n'); this.stepsText = recipe.steps.join('\n');
+      this.error = ''; this.aiStatus = this.t('aiReview');
+      window.setTimeout(() => document.getElementById('recipe-content-title')?.focus());
+    } catch (error) {
+      const reason = error instanceof RecipeAiError ? error.reason : 'invalid';
+      const keys = { empty: 'aiEmpty', invalid: 'aiInvalid', mismatch: 'aiMismatch', time: 'aiTimeMismatch' } as const;
+      this.aiError = this.t(keys[reason]);
+    }
   }
   toggleGoal(goal: RecipeGoal, checked: boolean): void {
     if (!this.draft) return;

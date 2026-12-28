@@ -22,16 +22,37 @@
   <section class="config-card recipe-editor">
     <h2 id="recipe-editor-title" tabindex="-1">{{ editingExisting ? t('edit') : t('add') }}</h2>
     <form #recipeForm="ngForm" (ngSubmit)="saveRecipe()">
-      <label>{{ t('name') }}<input name="recipeName" [(ngModel)]="recipe.name" required maxlength="180"></label>
-      <label>{{ t('description') }}<input name="description" [(ngModel)]="recipe.description" maxlength="500"></label>
-      <div class="recipe-form-row">
+      <div class="recipe-form-row recipe-preferences-row">
         <label>{{ t('meal') }}<select name="meal" [(ngModel)]="recipe.meal">@for (meal of meals; track meal) {<option [value]="meal">{{ t(meal) }}</option>}</select></label>
-        <label>{{ t('minutes') }}<input name="minutes" type="number" [(ngModel)]="recipe.minutes" min="1" max="1440" step="1" required></label>
         <label>{{ t('servings') }}<input name="servings" type="number" [(ngModel)]="recipe.servings" min="1" max="100" step="1" required></label>
       </div>
       <fieldset><legend>{{ t('goal') }}</legend><div class="recipe-goals">@for (goal of goals; track goal) {
         <label class="recipe-check"><input type="checkbox" [name]="goal" [ngModel]="recipe.goals.includes(goal)" (ngModelChange)="toggleGoal(goal, $event)">{{ t(goal) }}</label>
       }</div><small>{{ t('goalsHint') }}</small></fieldset>
+      <details class="recipe-ai" [open]="!editingExisting">
+        <summary>✨ {{ t('aiTitle') }}</summary>
+        <p class="recipe-hint">{{ t('aiIntro') }}</p>
+        <label>{{ t('aiTime') }}<select [(ngModel)]="aiTime" [ngModelOptions]="{standalone: true}">@for (level of timeLevels; track level) {<option [value]="level">{{ t(level) }}</option>}</select></label>
+        <label>{{ t('aiPreferences') }}<textarea rows="2" [(ngModel)]="aiPreferences" [ngModelOptions]="{standalone: true}"></textarea></label>
+        <button type="button" class="ai-button" (click)="buildAiPrompt()">{{ aiPrompt ? t('aiRebuild') : t('aiBuild') }} →</button>
+        @if (aiPrompt) {
+          @if (!aiPromptCurrent) {<p class="recipe-error" role="status">{{ t('aiStale') }}</p>}
+          <label class="recipe-ai-prompt-label">{{ t('aiPrompt') }}<textarea class="recipe-ai-prompt" rows="8" readonly [value]="aiPrompt"></textarea></label>
+          <div class="data-actions">
+            <button type="button" class="primary-button" [disabled]="!aiPromptCurrent" (click)="copyAiPrompt()">{{ aiCopied && aiPromptCurrent ? t('aiCopied') : t('aiCopy') }}</button>
+            <a class="export-button recipe-ai-link" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">{{ t('aiOpen') }} ↗</a>
+          </div>
+          <p class="recipe-hint">{{ t('aiInstructions') }}</p>
+          <label>{{ t('aiReply') }}<textarea rows="6" [(ngModel)]="aiResponse" [ngModelOptions]="{standalone: true}" spellcheck="false"></textarea></label>
+          <button type="button" class="export-button" [disabled]="!aiPromptCurrent" (click)="applyAiResponse()">{{ t('aiApply') }} ↓</button>
+        }
+        @if (aiError) {<p class="recipe-error" role="alert">{{ aiError }}</p>}
+        <p class="recipe-status" role="status">{{ aiStatus }}</p>
+      </details>
+      <h3 id="recipe-content-title" class="recipe-content-title" tabindex="-1">{{ t('details') }}</h3>
+      <label>{{ t('name') }}<input name="recipeName" [(ngModel)]="recipe.name" required maxlength="180"></label>
+      <label>{{ t('description') }}<input name="description" [(ngModel)]="recipe.description" maxlength="500"></label>
+      <label>{{ t('minutes') }}<input name="minutes" type="number" [(ngModel)]="recipe.minutes" min="1" max="1440" step="1" required></label>
       <p class="recipe-hint" id="recipe-lines-hint">{{ t('lineHint') }}</p>
       <div class="recipe-text-columns">
         <label>{{ t('ingredients') }}<textarea name="ingredients" rows="7" [(ngModel)]="ingredientsText" required aria-describedby="recipe-lines-hint"></textarea></label>
