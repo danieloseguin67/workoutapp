@@ -2,7 +2,7 @@
   "name": "mouvement-workouts",
   "version": "1.0.0",
   "private": true,
-  "scripts": { "start": "ng serve", "build": "ng build", "build:gh-pages": "ng build --configuration production --base-href ./" },
+  "scripts": { "start": "ng serve", "build": "ng build", "build:gh-pages": "ng build --configuration production --base-href ./", "test:recipes": "node --experimental-strip-types --test tests/recipes.test.mjs tests/recipes-flow.test.cjs" },
   "dependencies": {
     "@angular/build": "^20.3.0",
     "@angular/common": "^20.3.0",

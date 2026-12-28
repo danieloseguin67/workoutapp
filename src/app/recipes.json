@@ -1,0 +1,50 @@
+[
+  {
+    "id": "berry-oats", "name": "Gruau aux bleuets et aux noix", "meal": "breakfast",
+    "description": "Des flocons d’avoine chauds, des petits fruits et des graines de chia.",
+    "minutes": 10, "servings": 1, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["40 g de flocons d’avoine", "180 ml de boisson de soya enrichie non sucrée", "75 g de bleuets frais ou surgelés", "1 c. à thé de graines de chia", "10 g de noix de Grenoble non salées, hachées", "Une pincée de cannelle"],
+    "steps": ["Laisser mijoter l’avoine et la boisson de soya de 5 à 7 minutes en remuant. Ajouter de l’eau au besoin.", "Incorporer les bleuets et le chia. Cuire encore une minute.", "Servir avec les noix et la cannelle, sans sirop ni sucre ajouté."],
+    "notes": "L’avoine apporte des fibres solubles; les noix et le chia apportent des gras insaturés. Cette recette donne une portion. Contient du soya et des noix; vérifier l’avoine si vous évitez le gluten."
+  },
+  {
+    "id": "yogurt-pear", "name": "Bol de yogourt à la poire", "meal": "breakfast",
+    "description": "Du yogourt nature, un fruit entier et des graines pour un déjeuner rapide.",
+    "minutes": 5, "servings": 1, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["170 g de yogourt grec nature sans gras", "1 petite poire en dés, avec la peau", "20 g de flocons d’avoine", "1 c. à soupe de graines de lin moulues", "Une pincée de cannelle"],
+    "steps": ["Mettre le yogourt dans un bol.", "Ajouter la poire, l’avoine, le lin et la cannelle.", "Laisser reposer quelques minutes pour attendrir l’avoine, ou réfrigérer toute la nuit."],
+    "notes": "Choisir un yogourt non sucré. Les fruits entiers apportent des fibres et des sucres naturellement présents. Contient du lait; utiliser de l’avoine certifiée sans gluten au besoin."
+  },
+  {
+    "id": "lentil-salad", "name": "Salade de lentilles au citron", "meal": "lunch",
+    "description": "Un bol coloré de lentilles, de légumes croquants et de citron.",
+    "minutes": 15, "servings": 2, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["300 g de lentilles cuites sans sel ajouté, égouttées et rincées", "1 concombre en dés", "2 tomates en dés", "2 grosses poignées de jeunes épinards", "1 c. à soupe d’huile d’olive", "Le jus de 1 citron", "2 c. à soupe de persil haché", "Poivre au goût"],
+    "steps": ["Mélanger les lentilles, le concombre, les tomates et les épinards dans un grand bol.", "Fouetter l’huile d’olive, le jus de citron, le persil et le poivre.", "Ajouter la vinaigrette et répartir également dans deux bols."],
+    "notes": "Les lentilles apportent des protéines végétales et des fibres. L’huile d’olive apporte des gras insaturés à la place d’une sauce crémeuse. Adapter la portion à vos besoins énergétiques."
+  },
+  {
+    "id": "chickpea-wrap", "name": "Wrap aux pois chiches et à l’avocat", "meal": "lunch",
+    "description": "Une tortilla de grains entiers garnie de pois chiches et de légumes.",
+    "minutes": 10, "servings": 1, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["1 petite tortilla de grains entiers (environ 40 g)", "80 g de pois chiches cuits sans sel ajouté, égouttés et rincés", "30 g d’avocat", "1 c. à thé de jus de citron", "1 petite carotte râpée", "Une poignée de laitue", "Poivre au goût"],
+    "steps": ["Écraser les pois chiches avec l’avocat, le jus de citron et le poivre.", "Étaler sur la tortilla, puis ajouter la carotte et la laitue.", "Replier les côtés et rouler. Servir en une portion."],
+    "notes": "Les légumineuses et les grains entiers apportent des fibres; l’avocat remplace une garniture à base de mayonnaise. Comparer les tortillas pour les fibres et le sodium. Contient du blé; vérifier les autres allergènes sur l’étiquette."
+  },
+  {
+    "id": "salmon-barley", "name": "Saumon au citron, orge et brocoli", "meal": "dinner",
+    "description": "Un souper simple avec du poisson, une céréale et beaucoup de légumes.",
+    "minutes": 40, "servings": 2, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["2 filets de saumon de 120 g chacun", "80 g d’orge perlé sec", "400 g de fleurons de brocoli", "2 c. à thé d’huile d’olive", "1 citron en tranches", "1 gousse d’ail hachée", "Poivre et aneth séché au goût"],
+    "steps": ["Préchauffer le four à 200 °C / 400 °F. Cuire l’orge dans l’eau selon l’emballage, environ 30 à 40 minutes.", "Déposer le saumon et le brocoli sur une plaque tapissée. Badigeonner d’huile et ajouter l’ail, le poivre, l’aneth et le citron.", "Cuire environ 15 à 20 minutes, jusqu’à ce que le poisson atteigne 63 °C / 145 °F à cœur et que le brocoli soit tendre.", "Répartir l’orge et le brocoli dans deux assiettes, avec un filet de saumon par personne."],
+    "notes": "Le saumon apporte des gras insaturés, dont des oméga-3; l’orge apporte des fibres solubles. Contient du poisson et du gluten. Les aliments n’augmentent pas le HDL de façon fiable; viser la santé cardiovasculaire globale."
+  },
+  {
+    "id": "tofu-quinoa", "name": "Tofu au gingembre, légumes et quinoa", "meal": "dinner",
+    "description": "Une poêlée de tofu et de légumes au gingembre, servie sur du quinoa.",
+    "minutes": 25, "servings": 2, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["250 g de tofu ferme égoutté, en cubes", "80 g de quinoa sec, rincé", "300 g de fleurons de brocoli", "1 poivron rouge en lanières", "2 c. à thé d’huile d’olive", "1 c. à soupe de gingembre frais râpé", "1 gousse d’ail hachée", "2 c. à thé de sauce soya réduite en sodium", "1 c. à soupe de vinaigre de riz"],
+    "steps": ["Cuire le quinoa dans l’eau selon l’emballage, environ 15 minutes.", "Chauffer l’huile dans une poêle antiadhésive. Cuire le tofu de 6 à 8 minutes en le retournant délicatement.", "Ajouter le brocoli, le poivron, le gingembre, l’ail et un peu d’eau. Couvrir et cuire jusqu’à ce que les légumes soient tendres.", "Incorporer la sauce soya et le vinaigre. Répartir le quinoa et la poêlée également dans deux assiettes."],
+    "notes": "Le tofu apporte des protéines végétales et peu de gras saturés. Mesurer l’huile et prévoir une portion généreuse de légumes. Contient du soya; la sauce soya peut aussi contenir du blé."
+  }
+]

@@ -1,0 +1,74 @@
+<section class="page-heading">
+  <div><div class="eyebrow">{{ t('eyebrow') }}</div><h1>{{ t('title') }}</h1><p>{{ t('intro') }}</p></div>
+  <div class="library-actions">
+    <label class="file-button">{{ t('import') }}<input type="file" accept="application/json,.json" [disabled]="!!draft || importBusy" (change)="importRecipes($event)"></label>
+    <button class="export-button" (click)="exportRecipes()">{{ t('export') }}</button>
+    <button class="primary-button" [disabled]="importBusy" (click)="openEditor()">＋ {{ t('add') }}</button>
+  </div>
+</section>
+
+<aside class="recipe-guidance">
+  <h2>{{ t('guidanceTitle') }}</h2><p>{{ t('guidance') }}</p>
+  <details><summary>{{ t('notes') }}</summary><p>{{ t('personal') }}</p>
+    <a href="https://www.heart.org/en/health-topics/cholesterol/prevention-and-treatment-of-high-cholesterol-hyperlipidemia/cooking-to-lower-cholesterol" target="_blank" rel="noopener noreferrer">{{ t('source') }} ↗</a>
+    <a href="https://diabetes.org/food-nutrition/eating-healthy/eating-well" target="_blank" rel="noopener noreferrer">{{ t('sourceGlucose') }} ↗</a>
+  </details>
+</aside>
+
+@if (error) {<p class="recipe-error" role="alert">{{ error }}</p>}
+<p class="recipe-status" role="status">{{ status }}</p>
+
+@if (draft; as recipe) {
+  <section class="config-card recipe-editor">
+    <h2 id="recipe-editor-title" tabindex="-1">{{ editingExisting ? t('edit') : t('add') }}</h2>
+    <form #recipeForm="ngForm" (ngSubmit)="saveRecipe()">
+      <label>{{ t('name') }}<input name="recipeName" [(ngModel)]="recipe.name" required maxlength="180"></label>
+      <label>{{ t('description') }}<input name="description" [(ngModel)]="recipe.description" maxlength="500"></label>
+      <div class="recipe-form-row">
+        <label>{{ t('meal') }}<select name="meal" [(ngModel)]="recipe.meal">@for (meal of meals; track meal) {<option [value]="meal">{{ t(meal) }}</option>}</select></label>
+        <label>{{ t('minutes') }}<input name="minutes" type="number" [(ngModel)]="recipe.minutes" min="1" max="1440" step="1" required></label>
+        <label>{{ t('servings') }}<input name="servings" type="number" [(ngModel)]="recipe.servings" min="1" max="100" step="1" required></label>
+      </div>
+      <fieldset><legend>{{ t('goal') }}</legend><div class="recipe-goals">@for (goal of goals; track goal) {
+        <label class="recipe-check"><input type="checkbox" [name]="goal" [ngModel]="recipe.goals.includes(goal)" (ngModelChange)="toggleGoal(goal, $event)">{{ t(goal) }}</label>
+      }</div><small>{{ t('goalsHint') }}</small></fieldset>
+      <p class="recipe-hint" id="recipe-lines-hint">{{ t('lineHint') }}</p>
+      <div class="recipe-text-columns">
+        <label>{{ t('ingredients') }}<textarea name="ingredients" rows="7" [(ngModel)]="ingredientsText" required aria-describedby="recipe-lines-hint"></textarea></label>
+        <label>{{ t('steps') }}<textarea name="steps" rows="7" [(ngModel)]="stepsText" required aria-describedby="recipe-lines-hint"></textarea></label>
+      </div>
+      <label>{{ t('notes') }}<textarea name="notes" rows="3" [(ngModel)]="recipe.notes"></textarea></label>
+      <div class="data-actions"><button type="submit" class="primary-button" [disabled]="recipeForm.invalid">{{ t('save') }}</button><button type="button" class="export-button" (click)="cancelEditor()">{{ t('cancel') }}</button></div>
+    </form>
+  </section>
+}
+
+<section class="recipe-filters" [attr.aria-label]="t('title')">
+  <div class="recipe-meal-filters" role="group" [attr.aria-label]="t('meal')">
+    <button [class.selected]="!mealFilter" [attr.aria-pressed]="!mealFilter" (click)="mealFilter = ''">{{ t('all') }}</button>
+    @for (meal of meals; track meal) {<button [class.selected]="mealFilter === meal" [attr.aria-pressed]="mealFilter === meal" (click)="mealFilter = meal">{{ t(meal) }}</button>}
+  </div>
+  <div class="recipe-search-row">
+    <label>{{ t('search') }}<input type="search" [(ngModel)]="search"></label>
+    <label>{{ t('goal') }}<select [(ngModel)]="goalFilter"><option value="">{{ t('anyGoal') }}</option>@for (goal of goals; track goal) {<option [value]="goal">{{ t(goal) }}</option>}</select></label>
+  </div>
+</section>
+
+<section class="recipe-grid">
+  @for (recipe of filteredRecipes; track recipe.id) {
+    <article class="recipe-card" [attr.data-meal]="recipe.meal">
+      <div class="recipe-card-meta"><span class="recipe-meal">{{ t(recipe.meal) }}</span><span>{{ recipe.minutes }} {{ t('minuteUnit') }} · {{ recipe.servings }} {{ t('portion') }}</span></div>
+      <h2>{{ recipe.name }}</h2><p class="recipe-description">{{ recipe.description }}</p>
+      <div class="recipe-tags">@for (goal of recipe.goals; track goal) {<span>{{ t(goal) }}</span>}</div>
+      <details class="recipe-details"><summary>{{ t('details') }}</summary>
+        <h3>{{ t('ingredients') }}</h3><ul>@for (ingredient of recipe.ingredients; track $index) {<li>{{ ingredient }}</li>}</ul>
+        <h3>{{ t('steps') }}</h3><ol>@for (step of recipe.steps; track $index) {<li>{{ step }}</li>}</ol>
+        @if (recipe.notes) {<div class="recipe-notes"><h3>{{ t('notes') }}</h3><p>{{ recipe.notes }}</p></div>}
+      </details>
+      <div class="recipe-card-actions"><button class="text-link" [disabled]="importBusy" (click)="openEditor(recipe)">{{ t('edit') }}</button><button class="text-link danger-link" [disabled]="!!draft || importBusy" (click)="deleteRecipe(recipe)">{{ t('remove') }}</button></div>
+    </article>
+  } @empty {
+    <div class="empty-state"><span>❋</span><h3>{{ t('empty') }}</h3><p>{{ t('emptyHint') }}</p><button class="primary-button" [disabled]="importBusy" (click)="openEditor()">{{ t('add') }}</button></div>
+  }
+</section>
+<section class="json-note"><span>{{ '{ }' }}</span><p>{{ autoSave ? t('stored') : t('memory') }}</p></section>

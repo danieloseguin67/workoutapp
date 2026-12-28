@@ -6,6 +6,10 @@ import seedWorkoutsEn from './workouts.en.json';
 import { I18N, I18nKey, Lang, LANGS } from './i18n';
 import { DriveFile, GOOGLE_CLIENT_ID, GoogleDrive } from './google-drive';
 import { prepareWorkoutShare, WorkoutShareChannel } from './workout-sharing';
+import { RecipesComponent } from './recipes.component';
+import { Recipe, isRecipeList } from './recipes';
+import seedRecipesFr from './recipes.json';
+import seedRecipesEn from './recipes.en.json';
 
 interface Exercise { id: string; name: string; phase: string; seconds: number; rounds?: number; weightKg?: number; distanceKm?: number; tip: string; video?: string; }
 interface Workout { id: string; name: string; subtitle: string; duration: number; level: string; color: string; cardioType?: string; optional?: boolean; exercises: Exercise[]; }
@@ -16,10 +20,10 @@ interface SessionLog { workoutName: string; startedAt: string; endedAt: string; 
 interface RunExercise { exercise: Exercise; round: number; }
 interface Settings { lang: Lang; autoSave: boolean; repetitions: 1 | 2 | 3; googleClientId?: string; }
 type SaveFilePicker = (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<{ createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }> }>;
-interface AppData { workouts: Workout[]; logs: SessionLog[]; profile: Profile; }
+interface AppData { workouts: Workout[]; logs: SessionLog[]; profile: Profile; recipes?: Recipe[]; }
 interface Backup extends AppData { id: string; createdAt: string; }
 interface ActiveSessionState { workout: Workout; exerciseIndex: number; remaining: number; sessionStartedAt: string; exerciseLogs: ExerciseLog[]; }
-type View = 'home' | 'workouts' | 'history' | 'config';
+type View = 'home' | 'workouts' | 'recipes' | 'history' | 'config';
 interface AiRequest { duration: number; level: string; intensity: string; focus: string; color: string; impact: string; equipment: string; space: string; notes: string; }
 
 // Phases, levels and objectives are stored with their canonical (French) values and translated for display.
@@ -30,8 +34,9 @@ const LEVEL_KEYS: Record<string, I18nKey> = { 'Débutant': 'level.beginner', 'Mo
 const OBJECTIVE_KEYS: Record<string, I18nKey> = { 'Remise en forme': 'objective.fitness', 'Force': 'objective.strength' };
 const COLORS = ['mint', 'peach', 'lavender', 'blue'];
 const SEEDS: Record<Lang, Workout[]> = { fr: seedWorkoutsFr as Workout[], en: seedWorkoutsEn as Workout[] };
-const KEYS = { workouts: 'mouvement.workouts', profile: 'mouvement.profile', logs: 'mouvement.logs', settings: 'mouvement.settings', backups: 'mouvement.backups', active: 'mouvement.activeSession' };
-const DATA_KEYS = [KEYS.workouts, KEYS.profile, KEYS.logs, KEYS.active];
+const RECIPE_SEEDS: Record<Lang, Recipe[]> = { fr: seedRecipesFr as Recipe[], en: seedRecipesEn as Recipe[] };
+const KEYS = { workouts: 'mouvement.workouts', recipes: 'mouvement.recipes', profile: 'mouvement.profile', logs: 'mouvement.logs', settings: 'mouvement.settings', backups: 'mouvement.backups', active: 'mouvement.activeSession' };
+const DATA_KEYS = [KEYS.workouts, KEYS.recipes, KEYS.profile, KEYS.logs, KEYS.active];
 const MAX_BACKUPS = 10;
 const PHASE_DEFAULT_VIDEOS = ['marche-active.mp4', 'course-sur-place.mp4', 'respiration.mp4'];
 // English and French words mapped to the French tokens used in video file names.
@@ -46,7 +51,7 @@ const VIDEO_SYNONYMS: Record<string, string[]> = {
   raise: ['pointe'], toe: ['pointe'], toes: ['pointe'], squats: ['squat'], lunge: ['squat'], fentes: ['squat'], stair: ['step', 'montee', 'marche'], up: ['up'], skater: ['lateraux'], boxing: ['course'], boxe: ['course'], punch: ['course'], cool: ['marche', 'lente']
 };
 
-@Component({ selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule], templateUrl: './app.component.html' })
+@Component({ selector: 'app-root', standalone: true, imports: [CommonModule, FormsModule, RecipesComponent], templateUrl: './app.component.html' })
 export class AppComponent implements OnInit, OnDestroy {
   readonly langs = LANGS;
   readonly phases = PHASES;
@@ -59,6 +64,8 @@ export class AppComponent implements OnInit, OnDestroy {
   };
   settings: Settings = { lang: 'fr', autoSave: true, repetitions: 3 };
   workouts: Workout[] = [];
+  recipes: Recipe[] = [];
+  recipeEditing = false;
   profile: Profile = { name: 'Alex', age: null, objective: 'Remise en forme', weightLoss: null };
   logs: SessionLog[] = [];
   backups: Backup[] = [];
@@ -111,6 +118,8 @@ export class AppComponent implements OnInit, OnDestroy {
     this.clientIdDraft = this.settings.googleClientId ?? '';
     try { this.canShareFiles = !!navigator.canShare?.({ files: [new File(['{}'], 'test.json', { type: 'application/json' })] }); } catch { this.canShareFiles = false; }
     this.workouts = this.load(KEYS.workouts, SEEDS[this.lang]);
+    const recipes = this.load<unknown>(KEYS.recipes, RECIPE_SEEDS[this.lang]);
+    this.recipes = isRecipeList(recipes) ? recipes : structuredClone(RECIPE_SEEDS[this.lang]);
     this.profile = this.load(KEYS.profile, this.profile);
     this.profile.weightHistory = Array.isArray(this.profile.weightHistory) ? this.profile.weightHistory.filter(entry => entry && typeof entry.date === 'string' && Number.isFinite(Date.parse(entry.date)) && typeof entry.weight === 'number' && Number.isFinite(entry.weight) && entry.weight > 0) : [];
     this.profile.units = this.profile.units === 'imperial' ? 'imperial' : 'metric';
@@ -124,7 +133,7 @@ export class AppComponent implements OnInit, OnDestroy {
   }
   ngOnDestroy(): void { this.stopClock(); if (this.noticeTimeout) window.clearTimeout(this.noticeTimeout); }
   @HostListener('window:beforeunload', ['$event'])
-  onBeforeUnload(event: BeforeUnloadEvent): void { if (this.dirty) { event.preventDefault(); event.returnValue = this.t('confirm.unsaved'); } }
+  onBeforeUnload(event: BeforeUnloadEvent): void { if (this.dirty || this.recipeEditing) { event.preventDefault(); event.returnValue = this.t('confirm.unsaved'); } }
 
   // ---------- i18n ----------
   t(key: I18nKey, params?: Record<string, string | number>): string {
@@ -144,6 +153,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.writeKey(KEYS.settings, this.settings);
     // Untouched default workouts follow the selected language; user-edited workouts are kept as-is.
     if (JSON.stringify(this.workouts) === JSON.stringify(SEEDS[previous])) { this.workouts = structuredClone(SEEDS[lang]); this.save(KEYS.workouts, this.workouts); }
+    if (JSON.stringify(this.recipes) === JSON.stringify(RECIPE_SEEDS[previous])) { this.recipes = structuredClone(RECIPE_SEEDS[lang]); this.save(KEYS.recipes, this.recipes); }
     this.applyDocumentLang();
     if (this.aiPrompt) this.buildAiPrompt();
     this.aiError = '';
@@ -162,10 +172,11 @@ export class AppComponent implements OnInit, OnDestroy {
     this.writeKey(key, value);
   }
   private persistAll(): void {
-    this.save(KEYS.workouts, this.workouts); this.save(KEYS.logs, this.logs); this.save(KEYS.profile, this.profile); this.save(KEYS.active, this.activeSessionState());
+    this.save(KEYS.workouts, this.workouts); this.save(KEYS.recipes, this.recipes); this.save(KEYS.logs, this.logs); this.save(KEYS.profile, this.profile); this.save(KEYS.active, this.activeSessionState());
   }
+  updateRecipes(recipes: Recipe[]): void { this.recipes = recipes; this.save(KEYS.recipes, recipes); }
   saveNow(): void {
-    const ok = [this.writeKey(KEYS.workouts, this.workouts), this.writeKey(KEYS.logs, this.logs), this.writeKey(KEYS.profile, this.profile), this.writeKey(KEYS.active, this.activeSessionState())].every(Boolean);
+    const ok = [this.writeKey(KEYS.workouts, this.workouts), this.writeKey(KEYS.recipes, this.recipes), this.writeKey(KEYS.logs, this.logs), this.writeKey(KEYS.profile, this.profile), this.writeKey(KEYS.active, this.activeSessionState())].every(Boolean);
     if (ok) { this.dirty = false; this.toast(this.t('toast.saved')); }
   }
   toggleAutoSave(enabled: boolean): void {
@@ -185,9 +196,11 @@ export class AppComponent implements OnInit, OnDestroy {
     try { this.storagePersisted = (await navigator.storage?.persist?.()) ?? false; } catch { this.storagePersisted = false; }
     this.toast(this.t(this.storagePersisted ? 'toast.persistOk' : 'toast.persistNo'));
   }
-  private snapshot(): AppData { return structuredClone({ workouts: this.workouts, logs: this.logs, profile: this.profile }); }
+  private snapshot(): AppData { return structuredClone({ workouts: this.workouts, recipes: this.recipes, logs: this.logs, profile: this.profile }); }
   private applyData(data: AppData): void {
     this.workouts = data.workouts; this.logs = data.logs; this.profile = { ...this.profile, ...data.profile };
+    // Backups from before recipes were added preserve the current recipe collection.
+    if (data.recipes !== undefined) this.recipes = structuredClone(data.recipes);
     this.attachMissingVideos(); this.persistAll();
   }
   createBackup(): void {
@@ -197,7 +210,8 @@ export class AppComponent implements OnInit, OnDestroy {
   }
   restoreBackup(backup: Backup): void {
     if (!window.confirm(this.t('confirm.restoreBackup'))) return;
-    this.applyData(structuredClone({ workouts: backup.workouts, logs: backup.logs, profile: backup.profile })); this.toast(this.t('toast.backupRestored'));
+    if (backup.recipes !== undefined && !isRecipeList(backup.recipes)) { this.toast(this.t('toast.badBackup')); return; }
+    this.applyData(structuredClone({ workouts: backup.workouts, recipes: backup.recipes, logs: backup.logs, profile: backup.profile })); this.toast(this.t('toast.backupRestored'));
   }
   deleteBackup(backup: Backup): void {
     if (!window.confirm(this.t('confirm.deleteBackup'))) return;
@@ -238,8 +252,9 @@ export class AppComponent implements OnInit, OnDestroy {
       const parsed = JSON.parse(text.replace(/^\uFEFF/, '')) as Partial<AppData & { app: string; settings: Partial<Settings> }>;
       if (this.isWorkoutList(parsed)) { this.importWorkoutList(parsed); return true; }
       if (!parsed || parsed.app !== 'mouvement' || !this.isWorkoutList(parsed.workouts) || !Array.isArray(parsed.logs ?? []) || typeof (parsed.profile ?? {}) !== 'object') throw new Error('invalid');
+      if (parsed.recipes !== undefined && !isRecipeList(parsed.recipes)) throw new Error('invalid recipes');
       if (!window.confirm(this.t('confirm.importAll'))) return false;
-      this.applyData({ workouts: parsed.workouts, logs: (parsed.logs ?? []) as SessionLog[], profile: (parsed.profile ?? this.profile) as Profile });
+      this.applyData({ workouts: parsed.workouts, recipes: parsed.recipes, logs: (parsed.logs ?? []) as SessionLog[], profile: (parsed.profile ?? this.profile) as Profile });
       if (parsed.settings?.lang === 'fr' || parsed.settings?.lang === 'en') this.setLang(parsed.settings.lang);
       this.toast(this.t('toast.allImported'));
       return true;
@@ -288,6 +303,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.stopClock(); this.activeWorkout = null; this.running = false;
     Object.values(KEYS).filter(key => key !== KEYS.settings).forEach(key => localStorage.removeItem(key));
     this.workouts = structuredClone(SEEDS[this.lang]); this.logs = []; this.backups = []; this.profile = { name: 'Alex', age: null, objective: 'Remise en forme', weightLoss: null, weightHistory: [] };
+    this.recipes = structuredClone(RECIPE_SEEDS[this.lang]);
     this.dirty = false; this.persistAll(); this.toast(this.t('toast.cleared'));
   }
   clearHistory(): void {
@@ -640,7 +656,11 @@ export class AppComponent implements OnInit, OnDestroy {
   get totalMinutes(): number { return Math.round(this.logs.reduce((sum, log) => sum + (Date.parse(log.endedAt) - Date.parse(log.startedAt)) / 60000, 0)); }
   get recentLogs(): SessionLog[] { return [...this.logs].reverse(); }
   get todayLabel(): string { return new Intl.DateTimeFormat(this.locale, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date()); }
-  setView(view: View): void { this.view = view; this.previewVideo = null; }
+  setView(view: View): void {
+    if (view !== this.view && this.recipeEditing && !window.confirm(this.t('confirm.discardRecipe'))) return;
+    if (view !== this.view) this.recipeEditing = false;
+    this.view = view; this.previewVideo = null;
+  }
   openProfile(): void { this.modal = 'profile'; }
   get weightEntries(): WeightEntry[] { return this.profile.weightHistory ??= []; }
   get unitSystem(): 'metric' | 'imperial' { return this.profile.units === 'imperial' ? 'imperial' : 'metric'; }

@@ -6,12 +6,13 @@ Mouvement is a responsive workout planner built with **Angular 20**, with a bili
 
 - **Profile:** name, age, goal (*Remise en forme* or *Force*), and weight-loss target.
 - **Workouts:** create, edit, duplicate, reorder, and delete sessions. Each session has a warm-up, a main block (with rounds), and a cool-down.
+- **Recipes:** browse breakfast, lunch, and dinner ideas, filter by meal or health goal, search ingredients, and add, edit, or delete recipes. Import/export recipe JSON files; recipes are included in full backups and restore points.
 - **Share a workout:** use the share button on any workout card to preview its plan and open the device’s default email program or installed WhatsApp app. The message includes exercise timings, rounds, instructions, and any exercise weights or distances. Long messages are copied for pasting into the app so that external-app URL limits do not prevent it from opening. If clipboard access is unavailable, copy the preview manually. The browser may ask permission to open the app; an installed WhatsApp app or configured default email handler is required.
 - **Session player:** choose a session, follow each exercise with its looping video, and use the timer with play/pause, previous, and next controls.
 - **History:** start and end times are recorded for every session and every exercise.
 - **Configuration:** manage sessions, import or export them as JSON, restore the defaults, and browse the video library.
 - **Language:** switch between French and English with the **FR / EN** buttons (sidebar, phone header, profile, or Configuration). French is the default and the choice is remembered.
-- **Browser save:** workouts, the in-progress session, history, and profile are saved in the browser, with auto-save, restore points, and full export/import.
+- **Browser save:** workouts, recipes, the in-progress session, history, and profile are saved in the browser, with auto-save, restore points, and full export/import.
 - **Responsive layout:** a sidebar on desktop and a bottom tab bar on phones.
 
 Four sessions (A–D) are included by default.
@@ -47,6 +48,10 @@ src/
     i18n.ts              French and English translations
     workouts.json        default workout sessions (French)
     workouts.en.json     default workout sessions (English)
+    recipes.json         starter recipes (French)
+    recipes.en.json      starter recipes (English)
+    recipes.ts           recipe schema and import validation
+    recipes.component.*  recipe library, filters, and editor
 ```
 
 ## Data storage
@@ -58,6 +63,7 @@ Everything is saved in the browser's **localStorage** under these keys:
 | Key | Content |
 | --- | --- |
 | `mouvement.workouts` | workout sessions |
+| `mouvement.recipes` | recipe collection |
 | `mouvement.profile` | user profile |
 | `mouvement.logs` | session history with start and end times |
 | `mouvement.activeSession` | the session in progress, so it can be resumed after closing or reloading the page |
@@ -67,12 +73,12 @@ Everything is saved in the browser's **localStorage** under these keys:
 **Configuration → Données et sauvegarde / Data & backup** offers:
 
 - **Auto-save** (on by default). When it's off, changes stay in memory, an "unsaved changes" bar appears, and you save with **Enregistrer maintenant / Save now**. The browser warns you before you leave with unsaved changes.
-- **Restore points:** snapshots of workouts, history, and profile that you can restore or delete.
-- **Export everything / Import everything:** a single JSON file with workouts, history, profile, and settings, useful for moving to another device.
+- **Restore points:** snapshots of workouts, recipes, history, and profile that you can restore or delete.
+- **Export everything / Import everything:** a single JSON file with workouts, recipes, history, profile, and settings, useful for moving to another device.
 - **Protect storage:** asks the browser not to clear the data automatically (`navigator.storage.persist`).
-- **Erase all data:** resets workouts, history, and profile. The language setting is kept.
+- **Erase all data:** resets workouts, recipes, history, and profile. The language setting is kept.
 
-**Exporter JSON** at the top of Configuration exports workouts only. Both import buttons accept either a workout list or a full Mouvement backup. A workout list replaces only workouts, keeping the current profile and history; a full backup asks for confirmation before restoring workouts, profile, history, and language. This also works with JSON files downloaded from Google Drive on a phone.
+**Exporter JSON** at the top of Configuration exports workouts only. Both import buttons accept either a workout list or a full Mouvement backup. A workout list replaces only workouts, keeping the current recipes, profile, and history; a full backup asks for confirmation before restoring workouts, recipes, profile, history, and language. Older backups without recipes keep the current recipes. This also works with JSON files downloaded from Google Drive on a phone.
 
 ### Export to your computer or Google Drive
 
@@ -84,7 +90,7 @@ Everything is saved in the browser's **localStorage** under these keys:
 - These imports accept their dedicated export, a raw profile object/history array, or the matching section of an **Export everything** backup. Invalid files leave existing data unchanged.
 - Download the JSON file from Google Drive to your phone, then select it with the corresponding import button.
 
-The full backup (`mouvement-backup-YYYY-MM-DD-HH-MM.json`, containing profile, history, workouts, and settings) can be saved several ways:
+The full backup (`mouvement-backup-YYYY-MM-DD-HH-MM.json`, containing profile, history, workouts, recipes, and settings) can be saved several ways:
 
 - **↓ Export everything:** downloads the file to your Downloads folder.
 - **💾 Save as…** (Chrome/Edge desktop): lets you pick the folder. If you pick a **Google Drive for desktop** folder, the file syncs to Drive.
@@ -128,6 +134,39 @@ The full backup (`mouvement-backup-YYYY-MM-DD-HH-MM.json`, containing profile, h
 - `rounds` (optional, on main-block exercises) sets how many times the main block repeats.
 - `color` takes one of these values: `mint`, `peach`, `lavender`, or `blue`.
 - `video` (optional) is a file name in `public/videos/`.
+
+## Recipes and JSON files
+
+Open **Recipes / Recettes** in the desktop menu or phone tab bar. Six original starter recipes are included, two each for breakfast, lunch, and dinner. Untouched starter collections follow the selected language; custom recipes keep their original text.
+
+Use **Add a recipe** to enter a name, meal, total preparation/cooking time, number of servings, ingredients with quantities, and preparation steps. Enter one ingredient or step per line. Goal labels and nutrition/allergen notes are optional. Meal values in JSON are always `breakfast`, `lunch`, or `dinner` (shown as Déjeuner, Dîner, and Souper in French).
+
+The app is a static website: saving a recipe updates browser storage, while **Export JSON** downloads the collection as `mouvement-recipes.json`. It cannot rewrite files in the deployed source directory. Keep the downloaded file as your durable copy; use **Import JSON** to replace the recipe collection on another device. Imports also accept the `recipes` section of a full application backup. Invalid files leave current data unchanged; valid replacements ask for confirmation. With auto-save disabled, click **Save now** to persist changes in the browser.
+
+Starter files live in `src/app/recipes.json` and `src/app/recipes.en.json`. Each is an array using this schema:
+
+```json
+[
+  {
+    "id": "lentil-bowl",
+    "name": "Lentil and cucumber bowl",
+    "meal": "lunch",
+    "description": "A quick plant-based lunch.",
+    "minutes": 10,
+    "servings": 1,
+    "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["150 g cooked no-salt-added lentils, rinsed", "Half a cucumber, diced", "1 tsp olive oil", "1 tbsp lemon juice"],
+    "steps": ["Combine the lentils and cucumber.", "Toss with the measured oil and lemon juice."],
+    "notes": "Lentils provide fiber and plant protein. Adapt portions to your needs."
+  }
+]
+```
+
+IDs must be nonempty and unique. `minutes` must be a whole number from 1–1440, and `servings` from 1–100. Ingredients and steps must each contain at least one nonempty string. Description and notes can be empty strings; goals can be an empty list or any unique combination of `weight`, `cholesterol`, and `glucose`. The same validator protects recipe imports, browser recipe storage, and recipe sections of full backups. Older backups without recipes preserve the current recipe collection.
+
+The recipe guidance emphasizes fiber, unsaturated fats, limited added sugar, and portion awareness, following the [American Heart Association’s cooking guidance](https://www.heart.org/en/health-topics/cholesterol/prevention-and-treatment-of-high-cholesterol-hyperlipidemia/cooking-to-lower-cholesterol) and [American Diabetes Association’s eating guidance](https://diabetes.org/food-nutrition/eating-healthy/eating-well). Labels organize recipes and do not certify medical effects. No recipe guarantees weight loss, LDL or blood-glucose reduction, or an HDL increase; carbohydrate portions should be individualized when managing diabetes.
+
+Run recipe data, form logic, and backup checks with `npm run test:recipes` (Node.js 22.12+), and compile Angular templates with `npm run build`.
 
 ## Exercise videos
 

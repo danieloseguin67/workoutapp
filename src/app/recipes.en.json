@@ -1,0 +1,50 @@
+[
+  {
+    "id": "berry-oats", "name": "Berry and walnut oatmeal", "meal": "breakfast",
+    "description": "Warm oats with berries, chia seeds, and a little crunch.",
+    "minutes": 10, "servings": 1, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["40 g rolled oats", "180 ml unsweetened fortified soy milk", "75 g fresh or frozen blueberries", "1 tsp chia seeds", "10 g unsalted walnuts, chopped", "A pinch of cinnamon"],
+    "steps": ["Simmer the oats and soy milk in a small pan for 5–7 minutes, stirring. Add water if needed.", "Stir in the berries and chia seeds and cook for another minute.", "Serve with walnuts and cinnamon; leave out syrups and added sugar."],
+    "notes": "Oats provide soluble fiber; walnuts and chia provide unsaturated fats. This recipe makes one portion. Contains soy and walnuts; check oat labeling if avoiding gluten."
+  },
+  {
+    "id": "yogurt-pear", "name": "Pear and yogurt bowl", "meal": "breakfast",
+    "description": "Plain yogurt, whole fruit, and seeds for a quick breakfast.",
+    "minutes": 5, "servings": 1, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["170 g plain nonfat Greek yogurt", "1 small pear, diced with skin", "20 g rolled oats", "1 tbsp ground flaxseed", "A pinch of cinnamon"],
+    "steps": ["Spoon the yogurt into a bowl.", "Add the pear, oats, and flaxseed. Sprinkle with cinnamon.", "Let stand for a few minutes to soften the oats, or refrigerate overnight."],
+    "notes": "Choose unsweetened yogurt. Whole fruit contributes fiber as well as naturally occurring sugar. Contains milk; use certified gluten-free oats if needed."
+  },
+  {
+    "id": "lentil-salad", "name": "Lemon lentil salad", "meal": "lunch",
+    "description": "A colorful bowl of lentils, crunchy vegetables, and lemon.",
+    "minutes": 15, "servings": 2, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["300 g cooked no-salt-added lentils, drained and rinsed", "1 cucumber, diced", "2 tomatoes, diced", "2 large handfuls baby spinach", "1 tbsp olive oil", "Juice of 1 lemon", "2 tbsp chopped parsley", "Black pepper to taste"],
+    "steps": ["Combine the lentils, cucumber, tomatoes, and spinach in a large bowl.", "Whisk the olive oil, lemon juice, parsley, and pepper together.", "Toss with the dressing and divide equally between two bowls."],
+    "notes": "Lentils provide plant protein and fiber. Olive oil supplies unsaturated fat in place of a creamy dressing. Adjust the portion to your energy needs."
+  },
+  {
+    "id": "chickpea-wrap", "name": "Chickpea and avocado wrap", "meal": "lunch",
+    "description": "A whole-grain wrap with mashed chickpeas and crisp vegetables.",
+    "minutes": 10, "servings": 1, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["1 small whole-grain tortilla (about 40 g)", "80 g cooked no-salt-added chickpeas, drained and rinsed", "30 g avocado", "1 tsp lemon juice", "1 small carrot, grated", "A handful of lettuce", "Black pepper to taste"],
+    "steps": ["Mash the chickpeas with the avocado, lemon juice, and pepper.", "Spread over the tortilla and top with carrot and lettuce.", "Fold in the sides and roll up. Serve as one portion."],
+    "notes": "Beans and whole grains add fiber; avocado replaces a mayonnaise-based filling. Compare tortillas for fiber and sodium. Contains wheat; check the tortilla label for other allergens."
+  },
+  {
+    "id": "salmon-barley", "name": "Lemon salmon with barley and broccoli", "meal": "dinner",
+    "description": "A simple fish dinner with a whole grain and plenty of vegetables.",
+    "minutes": 40, "servings": 2, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["2 salmon fillets (120 g each)", "80 g dry pearl barley", "400 g broccoli florets", "2 tsp olive oil", "1 lemon, sliced", "1 garlic clove, minced", "Black pepper and dried dill to taste"],
+    "steps": ["Heat the oven to 200°C / 400°F. Cook the barley in water according to the package instructions, about 30–40 minutes.", "Place salmon and broccoli on a lined baking tray. Brush with olive oil and add garlic, pepper, dill, and lemon.", "Roast for about 15–20 minutes, until the fish reaches 63°C / 145°F at its thickest point and the broccoli is tender.", "Divide the barley and broccoli between two plates and add one salmon fillet to each."],
+    "notes": "Salmon provides unsaturated fats, including omega-3s; barley provides soluble fiber. Contains fish and gluten. Food does not reliably raise HDL; focus on overall cardiovascular health."
+  },
+  {
+    "id": "tofu-quinoa", "name": "Ginger tofu and vegetable quinoa", "meal": "dinner",
+    "description": "A ginger-flavored skillet with tofu, vegetables, and quinoa.",
+    "minutes": 25, "servings": 2, "goals": ["weight", "cholesterol", "glucose"],
+    "ingredients": ["250 g firm tofu, drained and cubed", "80 g dry quinoa, rinsed", "300 g broccoli florets", "1 red bell pepper, sliced", "2 tsp olive oil", "1 tbsp grated fresh ginger", "1 garlic clove, minced", "2 tsp reduced-sodium soy sauce", "1 tbsp rice vinegar"],
+    "steps": ["Cook the quinoa in water according to the package instructions, about 15 minutes.", "Heat the olive oil in a nonstick pan. Cook the tofu for 6–8 minutes, turning gently.", "Add broccoli, pepper, ginger, garlic, and a splash of water. Cover and cook until the vegetables are tender.", "Stir in the soy sauce and vinegar. Divide the quinoa and tofu mixture equally between two plates."],
+    "notes": "Tofu provides plant protein with little saturated fat. Use the measured oil and a generous vegetable portion. Contains soy; ordinary soy sauce may also contain wheat."
+  }
+]

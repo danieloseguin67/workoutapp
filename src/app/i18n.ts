@@ -2,6 +2,8 @@ export type Lang = 'fr' | 'en';
 export const LANGS: { code: Lang; label: string }[] = [{ code: 'fr', label: 'Français' }, { code: 'en', label: 'English' }];
 
 const fr = {
+  'nav.recipes': 'Recettes',
+  'confirm.discardRecipe': 'Abandonner la recette non enregistrée et quitter cette page ?',
   'app.title': 'Mouvement — votre espace fitness',
   'brand.tagline': 'À votre rythme, toujours.',
   'nav.menu': 'MENU', 'nav.main': 'Navigation principale', 'nav.mobile': 'Navigation mobile',
@@ -47,7 +49,7 @@ const fr = {
   'config.usedTimes': 'Utilisée {count} fois', 'config.usedShort': 'Utilisée {count}×', 'config.unused': 'Non utilisée', 'config.close': 'Fermer ×', 'config.noVideos': 'Aucune vidéo trouvée dans videos/index.json.',
   'config.repetitions': 'Repetitions du bloc principal', 'config.langTitle': 'Langue', 'config.langText': 'Langue de l’application et des prompts ChatGPT.',
 
-  'data.title': 'Données et sauvegarde', 'data.text': 'Vos séances, votre historique, votre profil et la séance en cours sont enregistrés dans ce navigateur (localStorage). Rien n’est envoyé sur Internet.',
+  'data.title': 'Données et sauvegarde', 'data.text': 'Vos séances, vos recettes, votre historique, votre profil et la séance en cours sont enregistrés dans ce navigateur (localStorage). Rien n’est envoyé sur Internet.',
   'data.autoSave': 'Sauvegarde automatique dans ce navigateur', 'data.autoSaveHint': 'Chaque modification est enregistrée immédiatement.',
   'data.autoSaveOff': 'Désactivée : vos modifications restent temporaires jusqu’à ce que vous cliquiez sur « Enregistrer maintenant ».',
   'data.unsaved': 'Modifications non enregistrées', 'data.saveNow': '💾 Enregistrer maintenant',
@@ -55,7 +57,7 @@ const fr = {
   'data.persist': '🔒 Protéger le stockage', 'data.persisted': '🔒 Stockage protégé', 'data.persistHint': 'Demande au navigateur de ne pas effacer vos données automatiquement.',
   'data.backupsTitle': 'Points de sauvegarde', 'data.backupsText': 'Instantanés complets enregistrés dans ce navigateur (10 maximum).', 'data.createBackup': '＋ Créer un point de sauvegarde',
   'data.noBackups': 'Aucun point de sauvegarde pour l’instant.', 'data.restore': 'Restaurer', 'data.backupSummary': '{workouts} séances · {logs} entrées d’historique',
-  'data.fileTitle': 'Fichier de sauvegarde', 'data.fileText': 'Exportez toutes vos données (profil, historique, séances, paramètres) dans un fichier JSON sur votre ordinateur, ou restaurez-les depuis un fichier.',
+  'data.fileTitle': 'Fichier de sauvegarde', 'data.fileText': 'Exportez toutes vos données (profil, historique, séances, recettes, paramètres) dans un fichier JSON sur votre ordinateur, ou restaurez-les depuis un fichier.',
   'data.saveAs': '💾 Enregistrer sous…', 'data.saveAsHint': 'Choisissez le dossier (ex. Google Drive pour ordinateur).', 'data.share': '↗ Partager (Drive, courriel…)', 'data.openDrive': 'Ouvrir Google Drive ↗',
   'data.driveManual': 'Sans configuration : téléchargez ou « Enregistrer sous » le fichier, puis glissez-le dans Google Drive (ou choisissez le dossier Google Drive pour ordinateur). Sur téléphone, « Partager » permet d’envoyer directement le fichier vers Drive.',
   'toast.exported': 'Fichier de sauvegarde enregistré', 'toast.exportFailed': 'Impossible d’enregistrer le fichier.',
@@ -148,7 +150,7 @@ const fr = {
 
   'confirm.reset': 'Remplacer toutes vos séances par les séances d’origine ?', 'confirm.delete': 'Supprimer « {name} » ?', 'confirm.restoreBackup': 'Remplacer vos données actuelles par ce point de sauvegarde ?',
   'confirm.deleteBackup': 'Supprimer ce point de sauvegarde ?', 'confirm.importAll': 'Remplacer vos données actuelles par le contenu de ce fichier ?',
-  'confirm.clear': 'Effacer toutes les données de ce navigateur (séances, historique, profil, sauvegardes) ?', 'confirm.clearHistory': 'Effacer tout l’historique ?',
+  'confirm.clear': 'Effacer toutes les données de ce navigateur (séances, recettes, historique, profil, sauvegardes) ?', 'confirm.clearHistory': 'Effacer tout l’historique ?',
   'confirm.unsaved': 'Des modifications ne sont pas enregistrées.',
 
   'error.empty': 'Collez d’abord la réponse de ChatGPT.', 'error.noJsonBlock': 'aucun bloc { … } trouvé',
@@ -159,6 +161,8 @@ const fr = {
 export type I18nKey = keyof typeof fr;
 
 const en: Record<I18nKey, string> = {
+  'nav.recipes': 'Recipes',
+  'confirm.discardRecipe': 'Discard the unsaved recipe and leave this page?',
   'app.title': 'Mouvement — your fitness space',
   'brand.tagline': 'At your own pace, always.',
   'nav.menu': 'MENU', 'nav.main': 'Main navigation', 'nav.mobile': 'Mobile navigation',
@@ -204,7 +208,7 @@ const en: Record<I18nKey, string> = {
   'config.usedTimes': 'Used {count} times', 'config.usedShort': 'Used {count}×', 'config.unused': 'Not used', 'config.close': 'Close ×', 'config.noVideos': 'No videos found in videos/index.json.',
   'config.langTitle': 'Language', 'config.langText': 'Language of the app and of the ChatGPT prompts.', 'config.repetitions': 'Main block repetitions',
 
-  'data.title': 'Data and backup', 'data.text': 'Your workouts, history, profile and the workout in progress are saved in this browser (localStorage). Nothing is sent over the Internet.',
+  'data.title': 'Data and backup', 'data.text': 'Your workouts, recipes, history, profile and the workout in progress are saved in this browser (localStorage). Nothing is sent over the Internet.',
   'data.autoSave': 'Auto-save in this browser', 'data.autoSaveHint': 'Every change is saved immediately.',
   'data.autoSaveOff': 'Off: your changes stay temporary until you click “Save now”.',
   'data.unsaved': 'Unsaved changes', 'data.saveNow': '💾 Save now',
@@ -212,7 +216,7 @@ const en: Record<I18nKey, string> = {
   'data.persist': '🔒 Protect storage', 'data.persisted': '🔒 Storage protected', 'data.persistHint': 'Asks the browser not to clear your data automatically.',
   'data.backupsTitle': 'Restore points', 'data.backupsText': 'Full snapshots saved in this browser (up to 10).', 'data.createBackup': '＋ Create a restore point',
   'data.noBackups': 'No restore points yet.', 'data.restore': 'Restore', 'data.backupSummary': '{workouts} workouts · {logs} history entries',
-  'data.fileTitle': 'Backup file', 'data.fileText': 'Export all your data (profile, history, workouts, settings) to a JSON file on your computer, or restore it from a file.',
+  'data.fileTitle': 'Backup file', 'data.fileText': 'Export all your data (profile, history, workouts, recipes, settings) to a JSON file on your computer, or restore it from a file.',
   'data.saveAs': '💾 Save as…', 'data.saveAsHint': 'Choose the folder (e.g. Google Drive for desktop).', 'data.share': '↗ Share (Drive, email…)', 'data.openDrive': 'Open Google Drive ↗',
   'data.driveManual': 'No setup needed: download or “Save as” the file, then drag it into Google Drive (or pick your Google Drive for desktop folder). On a phone, “Share” sends the file straight to Drive.',
   'toast.exported': 'Backup file saved', 'toast.exportFailed': 'Could not save the file.',
@@ -305,7 +309,7 @@ const en: Record<I18nKey, string> = {
 
   'confirm.reset': 'Replace all your workouts with the default ones?', 'confirm.delete': 'Delete “{name}”?', 'confirm.restoreBackup': 'Replace your current data with this restore point?',
   'confirm.deleteBackup': 'Delete this restore point?', 'confirm.importAll': 'Replace your current data with the contents of this file?',
-  'confirm.clear': 'Erase all data from this browser (workouts, history, profile, backups)?', 'confirm.clearHistory': 'Clear the whole history?',
+  'confirm.clear': 'Erase all data from this browser (workouts, recipes, history, profile, backups)?', 'confirm.clearHistory': 'Clear the whole history?',
   'confirm.unsaved': 'Some changes are not saved.',
 
   'error.empty': 'Paste ChatGPT’s answer first.', 'error.noJsonBlock': 'no { … } block found',
