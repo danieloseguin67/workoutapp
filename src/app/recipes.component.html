@@ -87,8 +87,15 @@
         @if (recipe.notes) {<div class="recipe-notes"><h3>{{ t('notes') }}</h3><p>{{ recipe.notes }}</p></div>}
       </details>
       <div class="recipe-share-actions" role="group" [attr.aria-label]="t('share') + ': ' + recipe.name">
-        <a [href]="recipeShareLink(recipe, 'email')" [attr.aria-label]="t('shareEmail') + ': ' + recipe.name">{{ t('shareEmail') }}</a>
-        <a [href]="recipeShareLink(recipe, 'whatsapp')" target="_blank" rel="noopener noreferrer" [attr.aria-label]="t('shareWhatsapp') + ': ' + recipe.name">{{ t('shareWhatsapp') }}</a>
+        <span class="recipe-share-label">{{ t('share') }}</span>
+        <a class="recipe-share-whatsapp" [href]="recipeShareLink(recipe, 'whatsapp')" target="_blank" rel="noopener noreferrer" [attr.aria-label]="t('shareWhatsapp') + ': ' + recipe.name">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11.5a9 9 0 0 1-13.5 7.8L3 21l1.7-4.5A9 9 0 1 1 21 11.5Z"/><path d="M8 7.5c0 4.7 3.8 8.5 8.5 8.5l1-2.5-3-1-1 1a8 8 0 0 1-3-3l1-1-1-3Z"/></svg>
+          {{ t('shareWhatsapp') }}
+        </a>
+        <a [href]="recipeShareLink(recipe, 'email')" [attr.aria-label]="t('shareEmail') + ': ' + recipe.name">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          {{ t('shareEmail') }}
+        </a>
       </div>
       <div class="recipe-card-actions"><button class="text-link" [disabled]="importBusy" (click)="openEditor(recipe)">{{ t('edit') }}</button><button class="text-link danger-link" [disabled]="!!draft || importBusy" (click)="deleteRecipe(recipe)">{{ t('remove') }}</button></div>
     </article>
