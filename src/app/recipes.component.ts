@@ -130,6 +130,21 @@ export class RecipesComponent {
     this.recipesChange.emit(this.recipes.filter(item => item.id !== recipe.id));
     this.status = this.t('deleted');
   }
+  recipeShareLink(recipe: Recipe, channel: 'email' | 'whatsapp'): string {
+    const text = [
+      recipe.name,
+      recipe.description,
+      `${this.t(recipe.meal)} · ${recipe.minutes} ${this.t('minuteUnit')} · ${recipe.servings} ${this.t('portion')}`,
+      recipe.goals.length ? `${this.t('goal')}: ${recipe.goals.map(goal => this.t(goal)).join(', ')}` : '',
+      `${this.t('ingredients')}\n${recipe.ingredients.map(ingredient => `- ${ingredient}`).join('\n')}`,
+      `${this.t('steps')}\n${recipe.steps.map((step, index) => `${index + 1}. ${step}`).join('\n')}`,
+      recipe.notes ? `${this.t('notes')}\n${recipe.notes}` : ''
+    ].filter(Boolean).join('\n\n');
+    if (channel === 'whatsapp') return `https://wa.me/?text=${encodeURIComponent(text)}`;
+    const subject = `${this.t('shareSubject')}: ${recipe.name.replace(/[\r\n]+/g, ' ')}`;
+    const body = text.replace(/\r\n|\r|\n/g, '\r\n');
+    return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  }
   exportRecipes(): void {
     const url = URL.createObjectURL(new Blob([JSON.stringify(this.recipes, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a'); link.href = url; link.download = 'mouvement-recipes.json'; link.click();

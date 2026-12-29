@@ -86,6 +86,10 @@
         <h3>{{ t('steps') }}</h3><ol>@for (step of recipe.steps; track $index) {<li>{{ step }}</li>}</ol>
         @if (recipe.notes) {<div class="recipe-notes"><h3>{{ t('notes') }}</h3><p>{{ recipe.notes }}</p></div>}
       </details>
+      <div class="recipe-share-actions" role="group" [attr.aria-label]="t('share') + ': ' + recipe.name">
+        <a [href]="recipeShareLink(recipe, 'email')" [attr.aria-label]="t('shareEmail') + ': ' + recipe.name">{{ t('shareEmail') }}</a>
+        <a [href]="recipeShareLink(recipe, 'whatsapp')" target="_blank" rel="noopener noreferrer" [attr.aria-label]="t('shareWhatsapp') + ': ' + recipe.name">{{ t('shareWhatsapp') }}</a>
+      </div>
       <div class="recipe-card-actions"><button class="text-link" [disabled]="importBusy" (click)="openEditor(recipe)">{{ t('edit') }}</button><button class="text-link danger-link" [disabled]="!!draft || importBusy" (click)="deleteRecipe(recipe)">{{ t('remove') }}</button></div>
     </article>
   } @empty {

@@ -87,6 +87,46 @@ test('blank ingredient lines cannot be saved', () => {
   assert.equal(component.recipes.length, 6); assert.ok(component.error); assert.ok(component.draft);
 });
 
+test('email and WhatsApp links contain the complete recipe and safely encode custom text', () => {
+  const component = library();
+  const recipe = { ...component.recipes[0], name: 'Crème & oats? #1 + 🥣',
+    description: '50% fruit & oats', ingredients: ['½ cup oats & milk', 'Berries + nuts'],
+    steps: ['Mix.\nLet rest.', 'Serve & enjoy!'], notes: 'Allergens: nuts & milk.\nKeep chilled.' };
+  const original = structuredClone(recipe);
+  const email = new URL(component.recipeShareLink(recipe, 'email'));
+  const whatsapp = new URL(component.recipeShareLink(recipe, 'whatsapp'));
+  assert.equal(email.protocol, 'mailto:');
+  assert.deepEqual([...email.searchParams.keys()], ['subject', 'body']);
+  assert.equal(email.searchParams.get('subject'), `Recipe: ${recipe.name}`);
+  assert.equal(whatsapp.origin, 'https://wa.me'); assert.equal(whatsapp.pathname, '/');
+  assert.deepEqual([...whatsapp.searchParams.keys()], ['text']);
+  const text = whatsapp.searchParams.get('text');
+  assert.equal(email.searchParams.get('body').replace(/\r\n/g, '\n'), text);
+  for (const content of [recipe.name, recipe.description, `${recipe.minutes} min`, `${recipe.servings} servings`,
+    'Breakfast', 'Recipe goals:', '- ½ cup oats & milk', '- Berries + nuts',
+    'Preparation\n1. Mix.\nLet rest.\n2. Serve & enjoy!', 'Nutrition notes and allergens\n' + recipe.notes]) {
+    assert.ok(text.includes(content), content);
+  }
+  assert.deepEqual(recipe, original);
+  assert.equal(component.status, ''); // Preparing a message does not claim it was sent.
+});
+
+test('sharing uses the active language, omits empty sections, and keeps email subjects on one line', () => {
+  const component = library(); component.lang = 'fr';
+  const recipe = { ...fr[0], description: '', goals: [], notes: '' };
+  const text = new URL(component.recipeShareLink(recipe, 'whatsapp')).searchParams.get('text');
+  for (const content of ['Déjeuner', 'portions', 'Ingrédients\n', 'Préparation\n', ...recipe.ingredients, ...recipe.steps]) {
+    assert.ok(text.includes(content), content);
+  }
+  assert.equal(text.includes('Objectifs de la recette'), false);
+  assert.equal(text.includes('Notes nutritionnelles'), false);
+  assert.equal(text.includes('\n\n\n'), false);
+  recipe.name = 'Recette\r\nBcc: someone@example.com';
+  const email = new URL(component.recipeShareLink(recipe, 'email'));
+  assert.equal(email.searchParams.get('subject'), 'Recette: Recette Bcc: someone@example.com');
+  assert.equal(email.searchParams.has('bcc'), false);
+});
+
 test('recipe imports reject invalid data atomically, honor cancellation, and accept backup sections', async () => {
   const component = library(); const original = structuredClone(component.recipes);
   for (const text of ['broken JSON', JSON.stringify([...en, en[0]]), JSON.stringify([{ ...en[0], minutes: -1 }])]) {
