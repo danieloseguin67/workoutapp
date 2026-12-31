@@ -16,13 +16,13 @@ interface Workout { id: string; name: string; subtitle: string; duration: number
 interface WeightEntry { date: string; weight: number | null; }
 interface Profile { name: string; age: number | null; objective: 'Remise en forme' | 'Force'; weightLoss: number | null; weightHistory?: WeightEntry[]; units?: 'metric' | 'imperial'; }
 interface ExerciseLog { name: string; startedAt: string; endedAt: string; weightKg?: number; distanceKm?: number; }
-interface SessionLog { workoutName: string; startedAt: string; endedAt: string; exercises: ExerciseLog[]; }
+interface SessionLog { id?: string; workoutName: string; startedAt: string; endedAt: string; exercises: ExerciseLog[]; }
 interface RunExercise { exercise: Exercise; round: number; }
 interface Settings { lang: Lang; autoSave: boolean; repetitions: 1 | 2 | 3; googleClientId?: string; }
 type SaveFilePicker = (options: { suggestedName: string; types: { description: string; accept: Record<string, string[]> }[] }) => Promise<{ createWritable(): Promise<{ write(data: Blob): Promise<void>; close(): Promise<void> }> }>;
 interface AppData { workouts: Workout[]; logs: SessionLog[]; profile: Profile; recipes?: Recipe[]; }
 interface Backup extends AppData { id: string; createdAt: string; }
-interface ActiveSessionState { workout: Workout; exerciseIndex: number; remaining: number; sessionStartedAt: string; exerciseLogs: ExerciseLog[]; }
+interface ActiveSessionState { workout: Workout; exerciseIndex: number; remaining: number; sessionStartedAt: string; exerciseLogs: ExerciseLog[]; sessionId?: string; exerciseStartedAt?: string; preparing?: boolean; completion?: SessionLog | null; }
 type View = 'home' | 'workouts' | 'recipes' | 'history' | 'config';
 interface AiRequest { duration: number; level: string; intensity: string; focus: string; color: string; impact: string; equipment: string; space: string; notes: string; }
 
@@ -36,7 +36,7 @@ const COLORS = ['mint', 'peach', 'lavender', 'blue'];
 const SEEDS: Record<Lang, Workout[]> = { fr: seedWorkoutsFr as Workout[], en: seedWorkoutsEn as Workout[] };
 const RECIPE_SEEDS: Record<Lang, Recipe[]> = { fr: seedRecipesFr as Recipe[], en: seedRecipesEn as Recipe[] };
 const KEYS = { workouts: 'mouvement.workouts', recipes: 'mouvement.recipes', profile: 'mouvement.profile', logs: 'mouvement.logs', settings: 'mouvement.settings', backups: 'mouvement.backups', active: 'mouvement.activeSession' };
-const DATA_KEYS = [KEYS.workouts, KEYS.recipes, KEYS.profile, KEYS.logs, KEYS.active];
+const DATA_KEYS = [KEYS.workouts, KEYS.recipes, KEYS.profile, KEYS.logs];
 const MAX_BACKUPS = 10;
 const PHASE_DEFAULT_VIDEOS = ['marche-active.mp4', 'course-sur-place.mp4', 'respiration.mp4'];
 // English and French words mapped to the French tokens used in video file names.
@@ -101,10 +101,14 @@ export class AppComponent implements OnInit, OnDestroy {
   exerciseIndex = 0;
   currentRound = 1;
   running = false;
+  preparing = false;
+  sessionSaveError = false;
   remaining = 0;
   sessionStartedAt = '';
   exerciseStartedAt = '';
   exerciseLogs: ExerciseLog[] = [];
+  private sessionId = '';
+  private completion: SessionLog | null = null;
   notice = '';
   private intervalId: number | undefined;
   private noticeTimeout: number | undefined;
@@ -123,7 +127,8 @@ export class AppComponent implements OnInit, OnDestroy {
     this.profile = this.load(KEYS.profile, this.profile);
     this.profile.weightHistory = Array.isArray(this.profile.weightHistory) ? this.profile.weightHistory.filter(entry => entry && typeof entry.date === 'string' && Number.isFinite(Date.parse(entry.date)) && typeof entry.weight === 'number' && Number.isFinite(entry.weight) && entry.weight > 0) : [];
     this.profile.units = this.profile.units === 'imperial' ? 'imperial' : 'metric';
-    this.logs = this.load(KEYS.logs, []);
+    const logs = this.load<unknown>(KEYS.logs, []);
+    this.logs = Array.isArray(logs) ? logs.filter((log): log is SessionLog => this.isHistory([log])) : [];
     this.backups = this.load(KEYS.backups, []);
     if (this.attachMissingVideos()) this.save(KEYS.workouts, this.workouts);
     this.applyDocumentLang();
@@ -133,7 +138,10 @@ export class AppComponent implements OnInit, OnDestroy {
   }
   ngOnDestroy(): void { this.stopClock(); if (this.noticeTimeout) window.clearTimeout(this.noticeTimeout); }
   @HostListener('window:beforeunload', ['$event'])
-  onBeforeUnload(event: BeforeUnloadEvent): void { if (this.dirty || this.recipeEditing) { event.preventDefault(); event.returnValue = this.t('confirm.unsaved'); } }
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.activeWorkout) this.persistActiveSession();
+    if (this.dirty || this.recipeEditing || this.sessionSaveError) { event.preventDefault(); event.returnValue = this.t('confirm.unsaved'); }
+  }
 
   // ---------- i18n ----------
   t(key: I18nKey, params?: Record<string, string | number>): string {
@@ -760,6 +768,7 @@ export class AppComponent implements OnInit, OnDestroy {
   get activeWorkoutRounds(): number { return Math.max(1, ...(this.activeWorkout?.exercises.filter(item => item.phase === PHASES[1]).map(item => item.rounds ?? 1) ?? [])); }
   get progress(): number { return this.runExercises.length ? Math.round((this.exerciseIndex / this.runExercises.length) * 100) : 0; }
   get nextExercise(): Exercise | null { return this.runExercises[this.exerciseIndex + 1]?.exercise ?? null; }
+  get finishingWorkout(): boolean { return this.completion !== null; }
   private buildRun(workout: Workout): RunExercise[] {
     const warmup = workout.exercises.filter(exercise => exercise.phase === PHASES[0]);
     const main = workout.exercises.filter(exercise => exercise.phase === PHASES[1]);
@@ -769,63 +778,103 @@ export class AppComponent implements OnInit, OnDestroy {
     return run.length ? run : workout.exercises.map(exercise => ({ exercise, round: 0 }));
   }
   startWorkout(workout: Workout): void {
-    if (!workout.exercises.length) return;
+    if (this.activeWorkout || !workout.exercises.length) return;
+    this.stopClock();
     this.activeWorkout = structuredClone(workout); this.exerciseIndex = 0; this.exerciseLogs = []; this.running = false;
+    this.sessionId = crypto.randomUUID(); this.completion = null; this.preparing = false; this.sessionSaveError = false;
     this.runExercises = this.buildRun(this.activeWorkout);
     this.currentRound = this.runExercises[0].round;
     this.remaining = this.activeExercise?.seconds ?? 45; this.sessionStartedAt = new Date().toISOString(); this.exerciseStartedAt = ''; this.view = 'home';
     this.persistActiveSession();
   }
   private activeSessionState(): ActiveSessionState | null {
-    return this.activeWorkout ? { workout: this.activeWorkout, exerciseIndex: this.exerciseIndex, remaining: this.remaining, sessionStartedAt: this.sessionStartedAt, exerciseLogs: this.exerciseLogs } : null;
+    return this.activeWorkout ? { workout: this.activeWorkout, exerciseIndex: this.exerciseIndex, remaining: this.remaining, sessionStartedAt: this.sessionStartedAt, exerciseLogs: this.exerciseLogs, sessionId: this.sessionId, exerciseStartedAt: this.exerciseStartedAt, preparing: this.preparing, completion: this.completion } : null;
   }
-  private persistActiveSession(): void { this.save(KEYS.active, this.activeSessionState()); }
+  // Session progress is always saved, independently of the editor auto-save preference.
+  private persistActiveSession(): void {
+    this.sessionSaveError = !this.writeKey(KEYS.active, this.activeSessionState()) || this.finishingWorkout;
+  }
+  retrySessionSave(): void { if (this.finishingWorkout) this.finishWorkout(); else this.persistActiveSession(); }
   private restoreActiveSession(): void {
     const state = this.load<ActiveSessionState | null>(KEYS.active, null);
-    if (!state?.workout?.exercises?.length) return;
+    if (!state || !this.isWorkoutList([state.workout]) || !state.workout.exercises.length
+      || !Number.isInteger(state.exerciseIndex) || !Number.isFinite(state.remaining)
+      || typeof state.sessionStartedAt !== 'string' || !Number.isFinite(Date.parse(state.sessionStartedAt))
+      || !Array.isArray(state.exerciseLogs) || !this.isHistory([{ workoutName: state.workout.name, startedAt: state.sessionStartedAt, endedAt: state.sessionStartedAt, exercises: state.exerciseLogs }])
+      || state.workout.exercises.some(exercise => !exercise || typeof exercise.name !== 'string' || typeof exercise.phase !== 'string' || !Number.isFinite(exercise.seconds) || exercise.seconds <= 0 || (exercise.rounds !== undefined && (!Number.isInteger(exercise.rounds) || exercise.rounds < 1)))) return;
+    // A previous save may have succeeded just before the page closed or cleanup failed.
+    if (this.logs.some(log => state.sessionId ? log.id === state.sessionId : log.startedAt === state.sessionStartedAt && log.workoutName === state.workout.name)) {
+      this.writeKey(KEYS.active, null); return;
+    }
     this.activeWorkout = state.workout; this.runExercises = this.buildRun(state.workout);
+    this.sessionId = state.sessionId || crypto.randomUUID();
     this.exerciseIndex = Math.min(Math.max(0, state.exerciseIndex), this.runExercises.length - 1);
     this.currentRound = this.runExercises[this.exerciseIndex].round;
-    this.remaining = state.remaining > 0 ? state.remaining : this.activeExercise?.seconds ?? 45;
-    this.sessionStartedAt = state.sessionStartedAt; this.exerciseLogs = state.exerciseLogs ?? []; this.exerciseStartedAt = ''; this.running = false;
+    this.remaining = Math.max(0, Math.min(state.remaining, this.activeExercise?.seconds ?? 45));
+    this.sessionStartedAt = state.sessionStartedAt; this.exerciseLogs = state.exerciseLogs;
+    this.exerciseStartedAt = typeof state.exerciseStartedAt === 'string' && Number.isFinite(Date.parse(state.exerciseStartedAt)) ? state.exerciseStartedAt : '';
+    this.preparing = state.preparing === true; this.running = false;
+    if (state.completion && this.isHistory([state.completion]) && state.completion.id === this.sessionId) {
+      this.completion = state.completion; this.finishWorkout(); return;
+    }
     this.toast(this.t('toast.resumed'));
   }
   toggleRun(): void {
-    if (!this.activeWorkout || !this.activeExercise) return;
+    if (!this.activeWorkout || !this.activeExercise || this.finishingWorkout) return;
     if (this.running) { this.running = false; this.stopClock(); this.persistActiveSession(); return; }
-    this.running = true;
+    this.running = true; this.preparing = false;
     if (!this.exerciseStartedAt) this.exerciseStartedAt = new Date().toISOString();
+    this.persistActiveSession();
     this.intervalId = window.setInterval(() => {
+      if (!this.running) return;
       if (this.remaining > 1) { this.remaining--; if (this.remaining % 5 === 0) this.persistActiveSession(); }
       else this.advanceExercise();
     }, 1000);
   }
   skipExercise(): void { this.advanceExercise(); }
   private advanceExercise(): void {
-    if (!this.activeWorkout || !this.activeExercise) return;
-    const continueRunning = this.running;
+    if (!this.activeWorkout || !this.activeExercise || this.finishingWorkout) return;
     this.stopClock(); this.running = false;
-    if (this.exerciseStartedAt) this.exerciseLogs.push({ name: this.activeExercise.name, startedAt: this.exerciseStartedAt, endedAt: new Date().toISOString(), ...(this.activeExercise.weightKg ? { weightKg: this.activeExercise.weightKg } : {}), ...(this.activeExercise.distanceKm ? { distanceKm: this.activeExercise.distanceKm } : {}) });
+    this.recordActiveExercise();
     if (this.tracksDistance(this.activeExercise)) this.activeExercise.distanceKm = undefined;
-    this.exerciseStartedAt = '';
     if (this.exerciseIndex + 1 < this.runExercises.length) {
-      this.exerciseIndex++; this.currentRound = this.runExercises[this.exerciseIndex].round || 1; this.remaining = this.activeExercise?.seconds ?? 45;
+      this.exerciseIndex++; this.currentRound = this.runExercises[this.exerciseIndex].round; this.remaining = this.activeExercise?.seconds ?? 45;
+      this.preparing = true;
       this.persistActiveSession();
-      if (continueRunning) this.toggleRun();
     } else this.finishWorkout();
   }
   previousExercise(): void {
-    if (!this.activeWorkout || this.exerciseIndex === 0) return;
-    this.stopClock(); this.running = false; this.exerciseIndex--; this.currentRound = this.runExercises[this.exerciseIndex].round || 1; this.remaining = this.activeExercise?.seconds ?? 45; this.exerciseStartedAt = '';
+    if (!this.activeWorkout || this.exerciseIndex === 0 || this.finishingWorkout) return;
+    this.stopClock(); this.running = false; this.recordActiveExercise();
+    if (this.tracksDistance(this.activeExercise) && this.activeExercise) this.activeExercise.distanceKm = undefined;
+    this.exerciseIndex--; this.currentRound = this.runExercises[this.exerciseIndex].round; this.remaining = this.activeExercise?.seconds ?? 45; this.preparing = true;
     this.persistActiveSession();
+  }
+  private recordActiveExercise(): void {
+    if (!this.activeExercise || !this.exerciseStartedAt) return;
+    this.exerciseLogs.push({ name: this.activeExercise.name, startedAt: this.exerciseStartedAt, endedAt: new Date().toISOString(), ...(this.activeExercise.weightKg ? { weightKg: this.activeExercise.weightKg } : {}), ...(this.activeExercise.distanceKm ? { distanceKm: this.activeExercise.distanceKm } : {}) });
+    this.exerciseStartedAt = '';
   }
   finishWorkout(): void {
     if (!this.activeWorkout) return;
-    const endedAt = new Date().toISOString();
-    this.logs = [...this.logs, { workoutName: this.activeWorkout.name, startedAt: this.sessionStartedAt, endedAt, exercises: this.exerciseLogs }];
-    this.save(KEYS.logs, this.logs); this.activeWorkout = null; this.running = false; this.persistActiveSession(); this.toast(this.t('toast.finished'));
+    this.stopClock(); this.running = false;
+    if (!this.completion) {
+      this.recordActiveExercise();
+      this.completion = { id: this.sessionId, workoutName: this.activeWorkout.name, startedAt: this.sessionStartedAt, endedAt: new Date().toISOString(), exercises: structuredClone(this.exerciseLogs) };
+    }
+    // Keep a recoverable completion checkpoint until history has been written successfully.
+    this.persistActiveSession();
+    if (!this.logs.some(log => log.id === this.sessionId)) this.logs = [...this.logs, this.completion];
+    if (!this.writeKey(KEYS.logs, this.logs)) { this.sessionSaveError = true; return; }
+    this.activeWorkout = null; this.completion = null; this.preparing = false;
+    this.sessionSaveError = false; this.writeKey(KEYS.active, null); this.view = 'history';
+    this.toast(this.t('toast.finished'));
   }
-  cancelWorkout(): void { this.stopClock(); this.activeWorkout = null; this.running = false; this.persistActiveSession(); }
+  cancelWorkout(): void {
+    if (!this.activeWorkout) return;
+    if (this.exerciseStartedAt || this.exerciseLogs.length || this.finishingWorkout) { this.finishWorkout(); return; }
+    this.stopClock(); this.activeWorkout = null; this.running = false; this.preparing = false; this.persistActiveSession();
+  }
   private stopClock(): void { if (this.intervalId !== undefined) { window.clearInterval(this.intervalId); this.intervalId = undefined; } }
 
   // ---------- formatting ----------

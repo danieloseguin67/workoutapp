@@ -8,8 +8,8 @@ Mouvement is a responsive workout planner built with **Angular 20**, with a bili
 - **Workouts:** create, edit, duplicate, reorder, and delete sessions. Each session has a warm-up, a main block (with rounds), and a cool-down.
 - **Recipes:** browse breakfast, lunch, and dinner ideas, filter by meal or health goal, search ingredients, and add, edit, or delete recipes. Share an individual recipe by email or WhatsApp with its ingredients, preparation steps, time, servings, and notes. Email opens your configured email app; WhatsApp opens its app or web composer so you can choose a recipient and send. Import/export recipe JSON files; recipes are included in full backups and restore points.
 - **Share a workout:** use the share button on any workout card to preview its plan and open the device’s default email program or installed WhatsApp app. The message includes exercise timings, rounds, instructions, and any exercise weights or distances. Long messages are copied for pasting into the app so that external-app URL limits do not prevent it from opening. If clipboard access is unavailable, copy the preview manually. The browser may ask permission to open the app; an installed WhatsApp app or configured default email handler is required.
-- **Session player:** choose a session, follow each exercise with its looping video, and use the timer with play/pause, previous, and next controls.
-- **History:** start and end times are recorded for every session and every exercise.
+- **Session player:** choose a session, follow each exercise with its looping video, and use the timer with play/pause, previous, and next controls. A preparation break between exercises lets you change equipment at your own pace; press **Ready, start** to begin the next timer.
+- **History:** finishing a workout opens History with the session and exercise start/end times. **Finish and save** also records progress when you leave early. Leaving before starting any exercise does not create a history entry. Failed saves keep the session open with a retry button, and a saved completion checkpoint can recover the history entry after reloading.
 - **Configuration:** manage sessions, import or export them as JSON, restore the defaults, and browse the video library.
 - **Language:** switch between French and English with the **FR / EN** buttons (sidebar, phone header, profile, or Configuration). French is the default and the choice is remembered.
 - **Browser save:** workouts, recipes, the in-progress session, history, and profile are saved in the browser, with auto-save, restore points, and full export/import.
@@ -73,7 +73,7 @@ Everything is saved in the browser's **localStorage** under these keys:
 
 **Configuration → Données et sauvegarde / Data & backup** offers:
 
-- **Auto-save** (on by default). When it's off, changes stay in memory, an "unsaved changes" bar appears, and you save with **Enregistrer maintenant / Save now**. The browser warns you before you leave with unsaved changes.
+- **Auto-save** (on by default). When it's off, edits stay in memory, an "unsaved changes" bar appears, and you save with **Enregistrer maintenant / Save now**. Workout progress and completed sessions are always saved independently of this preference. The browser warns you before you leave with unsaved changes.
 - **Restore points:** snapshots of workouts, recipes, history, and profile that you can restore or delete.
 - **Export everything / Import everything:** a single JSON file with workouts, recipes, history, profile, and settings, useful for moving to another device.
 - **Protect storage:** asks the browser not to clear the data automatically (`navigator.storage.persist`).
